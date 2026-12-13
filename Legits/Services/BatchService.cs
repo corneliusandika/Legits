@@ -191,7 +191,7 @@ public class BatchService(AppDbContext db, TimeProvider clock)
         if (i.OrderCloseAtUtc > Now.AddDays(30)) return "Waktu tutup PO maksimal 30 hari dari sekarang.";
         if (i.PickupStartAtUtc < i.OrderCloseAtUtc) return "Waktu ambil harus sesudah PO ditutup.";
         if (i.PickupEndAtUtc <= i.PickupStartAtUtc) return "Jam selesai ambil harus sesudah jam mulai.";
-        if (i.PickupEndAtUtc > i.PickupStartAtUtc.AddHours(12)) return "Jendela ambil maksimal 12 jam.";
+        if (i.PickupEndAtUtc - i.PickupStartAtUtc > TimeSpan.FromHours(12)) return "Jendela ambil maksimal 12 jam.";
         if (i.PickupStartAtUtc > i.OrderCloseAtUtc.AddDays(3)) return "Waktu ambil maksimal 3 hari setelah PO ditutup.";
         return null;
     }

@@ -316,6 +316,17 @@ public sealed class ServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Absurd_batch_dates_are_rejected_without_crashing()
+    {
+        var b = await SeedBatch();
+        var batches = new BatchService(_db, _clock);
+        var min = Wib.ToUtc(DateTime.MinValue);
+        Assert.False((await batches.CreateAsync("seller", new(b.ProductId, 5, min, min, min.AddHours(1), "x", null))).Ok);
+        var late = new DateTime(9999, 12, 31, 18, 0, 0, DateTimeKind.Utc);
+        Assert.False((await batches.CreateAsync("seller", new(b.ProductId, 5, Now.AddDays(1), late, late.AddHours(1), "x", null))).Ok);
+    }
+
+    [Fact]
     public async Task Expired_demo_batches_are_reopened_once()
     {
         var b = await SeedBatch();

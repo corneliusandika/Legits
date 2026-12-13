@@ -13,7 +13,7 @@ public static class Wib
 
     /// <summary>Nilai dari input datetime-local dianggap WIB.</summary>
     public static DateTime ToUtc(DateTime wib) =>
-        DateTime.SpecifyKind(DateTime.SpecifyKind(wib, DateTimeKind.Unspecified).Subtract(Offset), DateTimeKind.Utc);
+        DateTime.SpecifyKind(wib.Ticks < Offset.Ticks ? DateTime.MinValue : wib - Offset, DateTimeKind.Utc);
 
     /// <summary>Nilai untuk atribut value pada input datetime-local.</summary>
     public static string InputValue(DateTime utc) => ToWib(utc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
@@ -27,14 +27,14 @@ public static class Wib
     public static string Time(DateTime utc) => ToWib(utc).ToString("HH.mm", Id);
 
     /// <summary>"hari ini", "besok", atau "Senin, 14 Des" dilihat dari waktu sekarang.</summary>
-    public static string Day(DateTime utc, DateTime nowUtc)
+    public static string Day(DateTime utc, DateTime nowUtc, bool pendek = false)
     {
         var d = ToWib(utc);
         return (d.Date - ToWib(nowUtc).Date).Days switch
         {
             0 => "hari ini",
             1 => "besok",
-            _ => d.ToString("dddd, d MMM", Id)
+            _ => d.ToString(pendek ? "ddd, d MMM" : "dddd, d MMM", Id)
         };
     }
 

@@ -164,7 +164,7 @@ public class HomeController(AppDbContext db, ShopService shops, PicksService pic
     [Route("error/{code:int}")]
     public IActionResult Error(int? code)
     {
-        var status = code ?? 500;
+        var status = code is >= 400 and <= 599 ? code.Value : code is null ? 500 : 404;
         Response.StatusCode = status;
         ViewData["Code"] = status;
         return View("Error");

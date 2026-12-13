@@ -292,8 +292,11 @@ a.sr-only:focus { clip-path: none; width: auto; height: auto; padding: 12px 18px
 .card-line .ico { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--soft); }
 .card-line strong { font-weight: 600; }
 .card-place { color: var(--soft); }
+/* Batas pesan dan sisa porsi menempel di dasar kartu supaya sejajar, berapa pun baris nama lokasinya. */
+.card-text > .card-pick { display: flex; flex: 1; flex-direction: column; }
+.card-pick > .card-state { margin-top: auto; }
 .card-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 2px; }
-.card-close { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px; background: var(--tint); font-weight: 600; line-height: 1.35; }
+.card-close { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px; background: var(--tint); font-weight: 600; line-height: 1.35; white-space: nowrap; }
 .card-close time { display: inline-block; }
 .card-close time::first-letter { text-transform: uppercase; }
 .card-close .ico { flex: none; width: 15px; height: 15px; }
@@ -747,6 +750,7 @@ dialog.confirm .foot { display: flex; justify-content: flex-end; gap: 10px; marg
   .notif { grid-template-columns: 1fr; padding-right: 0; }
   .fav { right: 2px; top: 2px; }
   .card { padding: 8px; }
+  .card-close { gap: 4px; padding: 4px 6px; font-size: var(--t-xs); }
   .card .fav { right: 10px; top: 10px; }
   .kitchen-head .actions, .page-head .actions { width: 100%; margin-left: 0; }
   .actions .btn { flex: 1; }
@@ -814,3 +818,11 @@ dialog.confirm .foot { display: flex; justify-content: flex-end; gap: 10px; marg
 
 .auth-forgot { justify-self: end; color: var(--ink); font-weight: 600; }
 .code-input { width: 84px; min-height: 38px; padding: 0 10px; margin-right: 8px; border: 1px solid var(--edge); border-radius: var(--r); font: inherit; letter-spacing: .1em; background: #fff; }
+
+/* Layar sangat sempit: ikon jam dilepas supaya batas pesan tetap satu baris. */
+@media (max-width: 359px) {
+  .card-close .ico { display: none; }
+  .card-close { padding-inline: 4px; }
+  .card-sales { flex-wrap: nowrap; gap: 0 6px; white-space: nowrap; }
+  .card-shop > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}

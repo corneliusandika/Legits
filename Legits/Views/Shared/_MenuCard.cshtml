@@ -8,7 +8,7 @@
     var now = Model.Now;
     var state = b?.StateAt(now);
     var open = state == BatchState.Open;
-    var closeDay = b is null ? "" : Wib.Day(b.OrderCloseAt, now);
+    var closeDay = b is null ? "" : Wib.Day(b.OrderCloseAt, now, true);
     closeDay = closeDay == "hari ini" ? "" : Ui.Cap(closeDay);
     var soon = open && b!.OrderCloseAt - now < TimeSpan.FromHours(1);
 }
@@ -32,7 +32,7 @@
         @if (b is not null)
         {
             <div class="card-pick">
-                <p class="card-line">@Ui.Icon("bag")<strong><span class="sr-only">Ambil </span>@Ui.Cap(Wib.Day(b.PickupStartAt, now)) @Wib.Time(b.PickupStartAt)</strong></p>
+                <p class="card-line">@Ui.Icon("bag")<strong><span class="sr-only">Ambil </span>@Ui.Cap(Wib.Day(b.PickupStartAt, now, true)) @Wib.Time(b.PickupStartAt)</strong></p>
                 <p class="card-line card-place">@Ui.Icon("pin")<span><span class="sr-only">di </span>@b.PickupLocation</span></p>
                 @if (open)
                 {

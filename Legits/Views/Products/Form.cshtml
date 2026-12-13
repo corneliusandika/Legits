@@ -16,7 +16,7 @@
                     else { <span class="no-photo">@Ui.Icon("image")</span> }
                 </div>
                 <div style="display:grid; gap:8px">
-                    <input asp-for="Photo" type="file" accept="image/jpeg,image/png,image/webp" data-photo-input="#photo-preview" />
+                    <input asp-for="Photo" type="file" aria-label="Foto menu" accept="image/jpeg,image/png,image/webp" data-photo-input="#photo-preview" />
                     <span class="hint" data-photo-hint>JPG, PNG, atau WebP, maksimal 2 MB. Foto terang dari dekat paling menggugah.</span>
                     @if (Model.ExistingImageId is not null) { <label class="check"><input asp-for="RemovePhoto" /> Hapus foto sekarang</label> }
                     <span asp-validation-for="Photo" class="field-error"></span>
