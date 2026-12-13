@@ -811,3 +811,6 @@ dialog.confirm .foot { display: flex; justify-content: flex-end; gap: 10px; marg
 .nav > a:not(.btn, .nav-ico):hover, .nav > a:not(.nav-ico)[aria-current="page"] { box-shadow: 0 3px var(--butter-hi); }
 .cats a[aria-current] { border-color: var(--butter-hi); }
 .days a[aria-current] { background: var(--butter); border-color: var(--butter); color: var(--ink); }
+
+.auth-forgot { justify-self: end; color: var(--ink); font-weight: 600; }
+.code-input { width: 84px; min-height: 38px; padding: 0 10px; margin-right: 8px; border: 1px solid var(--edge); border-radius: var(--r); font: inherit; letter-spacing: .1em; background: #fff; }

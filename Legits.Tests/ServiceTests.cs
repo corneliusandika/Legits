@@ -206,10 +206,10 @@ public sealed class ServiceTests : IDisposable
         var b = await SeedBatch();
         var id = (await Orders.PlaceAsync(b.Id, "buyer", 2, null)).Id!.Value;
 
-        Assert.False((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed)).Ok);
+        Assert.False((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed, await CodeOf(id))).Ok);
         Assert.True((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Confirmed)).Ok);
         Assert.True((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Ready)).Ok);
-        Assert.True((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed)).Ok);
+        Assert.True((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed, await CodeOf(id))).Ok);
         Assert.False((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Cancelled)).Ok);
 
         var done = await _db.Orders.AsNoTracking().SingleAsync();
@@ -300,6 +300,33 @@ public sealed class ServiceTests : IDisposable
     private Task<List<string>> TitlesFor(string userId) =>
         _db.Notifications.AsNoTracking().Where(n => n.UserId == userId).OrderBy(n => n.Id).Select(n => n.Title).ToListAsync();
 
+    private Task<int> CodeOf(int orderId) => _db.Orders.AsNoTracking().Where(o => o.Id == orderId).Select(o => o.PickupCode).SingleAsync();
+
+    [Fact]
+    public async Task One_buyer_cannot_take_more_than_the_limit_in_one_batch()
+    {
+        var b = await SeedBatch(30);
+        var first = (await Orders.PlaceAsync(b.Id, "buyer", 6, null)).Id!.Value;
+        Assert.False((await Orders.PlaceAsync(b.Id, "buyer", 5, null)).Ok);
+        Assert.True((await Orders.PlaceAsync(b.Id, "buyer", 4, null)).Ok);
+        Assert.False((await Orders.UpdateByBuyerAsync(first, "buyer", 7, null)).Ok);
+        Assert.True((await Orders.PlaceAsync(b.Id, "buyer2", 10, null)).Ok);
+        Assert.True((await Orders.CancelByBuyerAsync(first, "buyer")).Ok);
+        Assert.True((await Orders.PlaceAsync(b.Id, "buyer", 6, null)).Ok);
+    }
+
+    [Fact]
+    public async Task Order_completes_only_with_the_buyers_code()
+    {
+        var b = await SeedBatch();
+        var id = (await Orders.PlaceAsync(b.Id, "buyer", 1, null)).Id!.Value;
+        await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Confirmed);
+        var code = await CodeOf(id);
+        Assert.False((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed)).Ok);
+        Assert.False((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed, code + 1)).Ok);
+        Assert.True((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed, code)).Ok);
+    }
+
     private StoredImage Proof()
     {
         var image = new StoredImage { Id = Guid.NewGuid(), Data = [1], ContentType = "image/png", IsPrivate = true, CreatedAt = Now };
@@ -353,7 +380,7 @@ public sealed class ServiceTests : IDisposable
         await Orders.UpdateByBuyerAsync(id, "buyer", 3, "catatan saja"); // jumlah tetap, tidak perlu notifikasi
         await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Confirmed);
         await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Ready);
-        await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed);
+        await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed, await CodeOf(id));
         Assert.False((await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Ready)).Ok); // ditolak, tanpa notifikasi
 
         Assert.Equal(["Pesanan baru dari buyer", "buyer mengubah pesanan"], await TitlesFor("seller"));
@@ -429,7 +456,7 @@ public sealed class ServiceTests : IDisposable
         var id = (await Orders.PlaceAsync(b.Id, "buyer", 1, null)).Id!.Value;
         Assert.False((await Reviews.SaveAsync(id, "buyer", 5, "Enak")).Ok); // belum selesai
         await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Confirmed);
-        await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed);
+        await Orders.SetStatusBySellerAsync(id, "seller", OrderStatus.Completed, await CodeOf(id));
         Assert.False((await Reviews.SaveAsync(id, "buyer", 6, null)).Ok);
         Assert.True((await Reviews.SaveAsync(id, "buyer", 5, "Enak")).Ok);
         Assert.True((await Reviews.SaveAsync(id, "buyer", 4, "Enak banget")).Ok);

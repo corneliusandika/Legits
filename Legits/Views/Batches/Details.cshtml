@@ -79,7 +79,6 @@
                                 <div>
                                     <strong>@o.Buyer.FullName</strong>
                                     <div class="sub">#@o.Id, @Wib.Short(o.CreatedAt)</div>
-                                    @if (o.Status != OrderStatus.Cancelled) { <div class="sub">Kode ambil <strong class="code">@o.PickupCode</strong></div> }
                                     @if (!string.IsNullOrEmpty(o.Note)) { <div class="ticket-note" style="margin-top:6px">“@o.Note”</div> }
                                 </div>
                             </div>
@@ -106,6 +105,10 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="status" value="@next" />
                                         <input type="hidden" name="returnUrl" value="@here#o-@o.Id" />
+                                        @if (next == OrderStatus.Completed)
+                                        {
+                                            <input class="code-input" name="code" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" placeholder="Kode" aria-label="Kode ambil dari @o.Buyer.FirstName" />
+                                        }
                                         <button type="submit" class="btn btn-sm @(danger ? "btn-danger" : "")" aria-label="@(danger ? $"Batalkan pesanan {o.Buyer.FirstName}" : null)">@Ui.SellerActionLabel(next)</button>
                                     </form>
                                 }

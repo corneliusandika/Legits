@@ -18,6 +18,12 @@ public class OrderService(AppDbContext db, TimeProvider clock)
 {
     public const int MaxPerOrder = 10;
 
+    private static readonly string PerBuyer = $"Maksimal {MaxPerOrder} porsi per orang dalam satu PO.";
+
+    private Task<int> OtherPortionsAsync(int batchId, string buyerId, int exceptOrderId) =>
+        db.Orders.Where(o => o.BatchId == batchId && o.BuyerId == buyerId && o.Id != exceptOrderId && o.Status != OrderStatus.Cancelled)
+            .SumAsync(o => o.Quantity);
+
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     public async Task<ServiceResult> PlaceAsync(int batchId, string buyerId, int quantity, string? note)
@@ -57,6 +63,11 @@ public class OrderService(AppDbContext db, TimeProvider clock)
             }
 
             // Baris PO sudah terkunci oleh TryReserveAsync, jadi pesanan lain di PO ini menunggu.
+            if (await OtherPortionsAsync(batchId, buyerId, 0) + quantity > MaxPerOrder)
+            {
+                await tx.RollbackAsync();
+                return ServiceResult.Fail(PerBuyer);
+            }
             var taken = await db.Orders.Where(o => o.BatchId == batchId).Select(o => o.PickupCode).ToHashSetAsync();
             var order = new Order
             {
@@ -97,6 +108,8 @@ public class OrderService(AppDbContext db, TimeProvider clock)
                 return ServiceResult.Fail("Pesanan ini sudah tidak bisa diubah.");
 
             var delta = quantity - order.Quantity;
+            if (delta > 0 && await OtherPortionsAsync(order.BatchId, buyerId, order.Id) + quantity > MaxPerOrder)
+                return ServiceResult.Fail(PerBuyer);
             if (delta > 0 && !await TryReserveAsync(order.BatchId, delta, now))
             {
                 await tx.RollbackAsync();
@@ -152,7 +165,7 @@ public class OrderService(AppDbContext db, TimeProvider clock)
         _ => []
     };
 
-    public async Task<ServiceResult> SetStatusBySellerAsync(int orderId, string sellerId, OrderStatus next)
+    public async Task<ServiceResult> SetStatusBySellerAsync(int orderId, string sellerId, OrderStatus next, int? pickupCode = null)
     {
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
@@ -164,6 +177,8 @@ public class OrderService(AppDbContext db, TimeProvider clock)
             if (order is null) return ServiceResult.Fail("Pesanan tidak ditemukan.");
             if (!NextStatuses(order.Status).Contains(next))
                 return ServiceResult.Fail("Perubahan status itu tidak diizinkan.");
+            if (next == OrderStatus.Completed && pickupCode != order.PickupCode)
+                return ServiceResult.Fail("Kode ambilnya tidak cocok. Minta pembeli menunjukkan kode di halaman Pesanan.");
 
             if (next == OrderStatus.Cancelled)
             {

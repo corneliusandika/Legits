@@ -198,9 +198,9 @@ public class BatchesController(AppDbContext db, BatchService batches, OrderServi
     }
 
     [HttpPost("pesanan/{orderId:int}/status"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetStatus(int orderId, OrderStatus status, string? returnUrl)
+    public async Task<IActionResult> SetStatus(int orderId, OrderStatus status, string? returnUrl, int? code)
     {
-        var r = await orders.SetStatusBySellerAsync(orderId, UserId, status);
+        var r = await orders.SetStatusBySellerAsync(orderId, UserId, status, code);
         Toast(r.Ok ? StatusToast(status) : r.Error!, r.Ok ? "success" : "error");
         return BackTo(returnUrl, "/dapur");
     }

@@ -138,3 +138,19 @@ public static class Phone
         return local.Length > 8 ? $"{local[..4]}-{local[4..8]}-{local[8..]}" : local;
     }
 }
+
+public class ResetPasswordVm
+{
+    [Required] public string Email { get; set; } = "";
+    [Required] public string Token { get; set; } = "";
+
+    [Required(ErrorMessage = "Password wajib diisi.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Password baru")]
+    public string Password { get; set; } = "";
+
+    [DataType(DataType.Password)]
+    [Display(Name = "Ulangi password")]
+    [Compare(nameof(Password), ErrorMessage = "Ulangan password tidak sama.")]
+    public string ConfirmPassword { get; set; } = "";
+}

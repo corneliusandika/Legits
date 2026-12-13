@@ -1,0 +1,25 @@
+@{ ViewData["Title"] = "Lupa password"; ViewData["Bare"] = true; var devLink = TempData["devLink"] as string; }
+<div class="auth">
+    <div class="auth-main">
+        <a class="logo" href="/" aria-label="Legits, beranda">Legits</a>
+        <div class="auth-card rise">
+            <h1>Lupa password</h1>
+            <form method="post" class="form" novalidate>
+                <div class="field">
+                    <div class="float">
+                        <input id="email" name="email" type="email" autocomplete="email" autofocus placeholder=" " />
+                        <label for="email">Email akunmu</label>
+                    </div>
+                    @Html.ValidationMessage("email", new { @class = "field-error" })
+                </div>
+                @if (devLink is not null)
+                {
+                    <p class="notice">Mode pengembangan, email tidak dikirim. <a href="@devLink">Buka tautan reset</a></p>
+                }
+                <button class="btn btn-lg btn-block" type="submit">Kirim tautan</button>
+            </form>
+            <p class="auth-alt">Ingat passwordmu? <a href="/akun/masuk">Masuk</a></p>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
