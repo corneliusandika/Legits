@@ -75,6 +75,7 @@ builder.Services.AddScoped<ShopService>();
 builder.Services.AddScoped<PicksService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddSingleton<EmailSender>();
+if (builder.Configuration.GetValue("Database:SeedDemo", true)) builder.Services.AddHostedService<DemoBatchRefresher>();
 
 var app = builder.Build();
 

@@ -316,6 +316,23 @@ public sealed class ServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Expired_demo_batches_are_reopened_once()
+    {
+        var b = await SeedBatch();
+        _db.ChangeTracker.Clear();
+        var later = Now.AddDays(10);
+        Assert.Equal(0, await DemoBatches.RefreshAsync(_db, later)); // bukan akun contoh
+
+        await _db.Users.Where(u => u.Id == "seller").ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, "x@legits.test"));
+        Assert.Equal(1, await DemoBatches.RefreshAsync(_db, later));
+        Assert.Equal(0, await DemoBatches.RefreshAsync(_db, later)); // sudah ada yang berjalan
+
+        var fresh = await _db.Batches.AsNoTracking().SingleAsync(x => x.Id != b.Id);
+        Assert.True(fresh.OrderCloseAt > later && fresh.PickupStartAt >= fresh.OrderCloseAt);
+        Assert.Equal(b.Quota, fresh.Quota);
+    }
+
+    [Fact]
     public async Task Order_completes_only_with_the_buyers_code()
     {
         var b = await SeedBatch();

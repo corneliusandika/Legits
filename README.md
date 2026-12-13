@@ -35,6 +35,8 @@ Akun contoh (password `Legits123`):
 | nadia@legits.test | Pembeli |
 | raka@legits.test | Pembeli |
 
+Selama `Database__SeedDemo` aktif, menu contoh yang PO-nya sudah tutup dibuka lagi secara otomatis.
+
 Di mode pengembangan, tautan verifikasi ITS dan reset password tampil langsung di halaman karena email tidak dikirim.
 
 ## Tes
@@ -50,7 +52,7 @@ Atur di server (contoh: Azure App Service, pengaturan aplikasi):
 | Nama | Isi |
 |---|---|
 | `ConnectionStrings__DefaultConnection` | Connection string Azure SQL |
-| `Database__SeedDemo` | `false`, supaya akun contoh tidak ikut dibuat |
+| `Database__SeedDemo` | `true` untuk situs demo (akun contoh dan PO otomatis), `false` untuk pemakaian sungguhan |
 | `App__BaseUrl` | Alamat situs |
 | `Email__Host`, `Email__Port`, `Email__User`, `Email__Password`, `Email__From` | Akun SMTP pengirim email |
 
