@@ -1,0 +1,124 @@
+@model Batch
+@{
+    var b = Model; var p = b.Product; DateTime now = ViewBag.Now;
+    var s = b.StateAt(now);
+    ViewData["Title"] = $"PO {p.Name}";
+    var orders = b.Orders.OrderBy(o => o.Status == OrderStatus.Cancelled).ThenBy(o => o.CreatedAt).ToList();
+    var live = orders.Where(o => o.Status != OrderStatus.Cancelled).ToList();
+    var paid = live.Where(o => o.IsPaid).Sum(o => o.Total);
+    var gross = live.Sum(o => o.Total);
+    var here = $"/dapur/po/{b.Id}";
+}
+<div class="page"><div class="wrap">
+    <a class="back" href="/dapur/po">Semua PO</a>
+    <div class="batch-head">
+            <div>
+                <div class="line">
+                    <span class="pill b-@s">@Ui.StateLabel(s)</span>
+                    @if (s == BatchState.Open) { <span class="muted">Tutup dalam <time data-countdown="@Ui.Iso(b.OrderCloseAt)" data-done="sekarang">@Ui.Countdown(b.OrderCloseAt, now)</time></span> }
+                </div>
+                <h1>@p.Name</h1>
+                <dl class="kv">
+                    <dt>Tutup</dt><dd>@Wib.Long(b.OrderCloseAt)</dd>
+                    <dt>Ambil</dt><dd>@Wib.Range(b.PickupStartAt, b.PickupEndAt)</dd>
+                    <dt>Di</dt><dd>@b.PickupLocation</dd>
+                    @if (!string.IsNullOrEmpty(b.Note)) { <dt>Catatan</dt><dd>@b.Note</dd> }
+                </dl>
+            </div>
+            <div class="batch-actions">
+                <a class="btn" href="/dapur/po/@b.Id/daftar-ambil">Daftar ambil</a>
+                @if (ViewBag.CanReopen) { <a class="btn btn-ghost" href="/dapur/po/baru?dari=@b.Id">Buka PO lagi</a> }
+                @if (!b.IsCancelled) { <a class="btn btn-ghost" href="/dapur/po/@b.Id/ubah">Ubah PO</a> }
+                @if (s is BatchState.Open or BatchState.SoldOut)
+                {
+                    <form method="post" action="/dapur/po/@b.Id/tutup" data-confirm="Pembeli tidak bisa memesan lagi. Pesanan yang sudah masuk tetap ada." data-confirm-title="Tutup PO sekarang?" data-confirm-ok="Tutup PO">
+                        @Html.AntiForgeryToken()<button class="btn btn-ghost btn-block" type="submit">Tutup sekarang</button>
+                    </form>
+                }
+                @if (!b.IsCancelled && !orders.Any(o => o.Status == OrderStatus.Completed) && orders.Count > 0)
+                {
+                    <form method="post" action="/dapur/po/@b.Id/batal" data-confirm="Semua @live.Count pesanan aktif ikut dibatalkan. Pembelinya otomatis dapat notifikasi." data-confirm-title="Batalkan PO ini?" data-confirm-ok="Batalkan PO">
+                        @Html.AntiForgeryToken()<button class="btn btn-danger btn-block" type="submit">Batalkan PO</button>
+                    </form>
+                }
+                @if (orders.Count == 0)
+                {
+                    <form method="post" action="/dapur/po/@b.Id/hapus" data-confirm="PO ini belum punya pesanan dan akan dihapus." data-confirm-title="Hapus PO?" data-confirm-ok="Hapus">
+                        @Html.AntiForgeryToken()<button class="btn btn-danger btn-block" type="submit">Hapus PO</button>
+                    </form>
+                }
+            </div>
+    </div>
+
+    <dl class="figures">
+        <div class="figure"><dt>Pesanan</dt><dd>@live.Count</dd></div>
+        <div class="figure"><dt>Porsi dipesan</dt><dd>@b.Reserved</dd></div>
+        <div class="figure"><dt>Total pesanan</dt><dd>@Ui.Rp(gross)</dd></div>
+        <div class="figure"><dt>Sudah lunas</dt><dd>@Ui.Rp(paid)</dd></div>
+    </dl>
+
+    <h2 style="margin-bottom:16px">Pesanan masuk</h2>
+    @if (orders.Count == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='("Belum ada pesanan", "Bagikan link menunya ke grup angkatan biar cepat ramai.")' />
+            <button type="button" class="btn btn-ghost" data-share="@($"{Context.Request.Scheme}://{Context.Request.Host}/menu/{p.Id}")"><span>Bagikan link menu</span></button>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data stack-sm">
+                <thead><tr><th>Pembeli</th><th class="num">Jumlah</th><th>Bayar</th><th>Status</th><th class="num">Aksi</th></tr></thead>
+                <tbody>
+                @foreach (var o in orders)
+                {
+                    <tr id="o-@o.Id" class="@(o.Status == OrderStatus.Cancelled ? "is-cancelled" : "")">
+                        <td>
+                            <div class="who">
+                                <div>
+                                    <strong>@o.Buyer.FullName</strong>
+                                    <div class="sub">#@o.Id, @Wib.Short(o.CreatedAt)</div>
+                                    @if (o.Status != OrderStatus.Cancelled) { <div class="sub">Kode ambil <strong class="code">@o.PickupCode</strong></div> }
+                                    @if (!string.IsNullOrEmpty(o.Note)) { <div class="ticket-note" style="margin-top:6px">“@o.Note”</div> }
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num" data-label="Jumlah"><strong>@o.Quantity</strong> × @Ui.Rp(o.UnitPrice)<div class="sub">@Ui.Rp(o.Total)</div></td>
+                        <td data-label="Bayar">
+                            @if (o.Status != OrderStatus.Cancelled)
+                            {
+                                <form method="post" action="/dapur/po/pesanan/@o.Id/lunas" >
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="paid" value="@(o.IsPaid ? "false" : "true")" />
+                                    <input type="hidden" name="returnUrl" value="@here#o-@o.Id" />
+                                    <button type="submit" class="pill pill-btn @(o.IsPaid ? "paid" : "unpaid")" title="@(o.IsPaid ? "Klik untuk tandai belum lunas" : "Klik untuk tandai lunas")">@(o.IsPaid ? "Lunas" : "Tandai lunas")</button>
+                                </form>
+                            }
+                        </td>
+                        <td data-label="Status"><span class="pill s-@o.Status">@Ui.Name(o.Status)</span>@if (o.Status == OrderStatus.Cancelled) { <div class="sub">oleh @(o.CancelledBy == CancelledBy.Seller ? "kamu" : "pembeli")</div> }</td>
+                        <td class="num">
+                            <div class="row-actions">
+                                @foreach (var next in OrderService.NextStatuses(o.Status).Where((n, i) => i == 0 || n == OrderStatus.Cancelled))
+                                {
+                                    var danger = next == OrderStatus.Cancelled;
+                                    <form class="inline-form" method="post" action="/dapur/po/pesanan/@o.Id/status" data-confirm="@(danger ? $"Pesanan {o.Buyer.FirstName} ({o.Quantity} porsi) akan dibatalkan dan porsinya dilepas." + (o.IsPaid ? " Pesanannya sudah lunas, jadi kembalikan uangnya." : "") : null)" data-confirm-title="@(danger ? "Batalkan pesanan?" : null)" data-confirm-ok="@(danger ? "Batalkan" : null)">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="status" value="@next" />
+                                        <input type="hidden" name="returnUrl" value="@here#o-@o.Id" />
+                                        <button type="submit" class="btn btn-sm @(danger ? "btn-danger" : "")" aria-label="@(danger ? $"Batalkan pesanan {o.Buyer.FirstName}" : null)">@Ui.SellerActionLabel(next)</button>
+                                    </form>
+                                }
+                                @if (o.Buyer.WhatsApp is not null && o.Status != OrderStatus.Cancelled)
+                                {
+                                    <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" aria-label="Chat @o.Buyer.FirstName" href="@Ui.WaLink(o.Buyer.WhatsApp, $"Halo {o.Buyer.FirstName}, pesanan {o.Quantity}x {p.Name} kamu (#{o.Id}) bisa diambil {Wib.Range(b.PickupStartAt, b.PickupEndAt)} di {b.PickupLocation}.")">WhatsApp</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div></div>

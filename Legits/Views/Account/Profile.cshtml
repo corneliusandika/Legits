@@ -1,0 +1,47 @@
+@model ProfileVm
+@{ ViewData["Title"] = "Profil"; }
+<div class="page"><div class="wrap" style="max-width:820px">
+    <div class="page-head"><div><h1>Akunmu</h1><p>Info ini muncul di halaman tokomu dan di pesanan.</p></div></div>
+    <partial name="_AccountNav" />
+    <form method="post" class="panel form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        <div class="field">
+            <label>Email</label>
+            <input value="@Model.Email" disabled />
+            <span class="hint">Email dipakai untuk masuk dan tidak bisa diganti.</span>
+        </div>
+        <div class="form-row two">
+            <div class="field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" autocomplete="name" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="WhatsApp"></label>
+                <input asp-for="WhatsApp" type="tel" inputmode="tel" />
+                <span class="hint">Pembeli dan penjual menghubungimu lewat nomor ini.</span>
+                <span asp-validation-for="WhatsApp" class="field-error"></span>
+            </div>
+        </div>
+        <div class="form-row two">
+            <div class="field">
+                <label asp-for="ShopName"></label>
+                <input asp-for="ShopName" placeholder="Dapur @(Model.FullName.Split(' ')[0])" />
+                <span class="hint">Kosongkan untuk memakai “Dapur namamu”.</span>
+                <span asp-validation-for="ShopName" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Major"></label>
+                <input asp-for="Major" />
+                <span asp-validation-for="Major" class="field-error"></span>
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Bio"></label>
+            <textarea asp-for="Bio" rows="3" placeholder="Cerita singkat tentang dapurmu"></textarea>
+            <span asp-validation-for="Bio" class="field-error"></span>
+        </div>
+        <div><button class="btn btn-lg" type="submit">Simpan profil</button></div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

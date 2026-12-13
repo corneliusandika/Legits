@@ -1,0 +1,37 @@
+@model LoginVm
+@{
+    ViewData["Title"] = "Masuk";
+    ViewData["Bare"] = true;
+    var back = Model.ReturnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl);
+}
+<div class="auth">
+    <div class="auth-main">
+        <a class="logo" href="/" aria-label="Legits, beranda">Legits</a>
+        <div class="auth-card rise">
+            <h1>Masuk</h1>
+            <form method="post" class="form" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+                <div class="field">
+                    <div class="float">
+                        <input asp-for="Email" type="email" autocomplete="email" autofocus placeholder=" " />
+                        <label asp-for="Email"></label>
+                    </div>
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <div class="float peek">
+                        <input asp-for="Password" autocomplete="current-password" placeholder=" " />
+                        <label asp-for="Password"></label>
+                        <button type="button" data-peek="Password" aria-pressed="false" aria-label="Tampilkan password">@Ui.Icon("eye")</button>
+                    </div>
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <label class="check"><input asp-for="RememberMe" /> Ingat saya di perangkat ini</label>
+                <button class="btn btn-lg btn-block" type="submit">Masuk</button>
+            </form>
+            <p class="auth-alt">Belum punya akun? <a href="/akun/daftar@(back)">Daftar gratis</a></p>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

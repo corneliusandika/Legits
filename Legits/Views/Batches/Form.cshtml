@@ -1,0 +1,84 @@
+@model BatchFormVm
+@{
+    var isEdit = Model.Id is not null;
+    ViewData["Title"] = isEdit ? "Ubah PO" : "Buka PO";
+}
+<div class="page"><div class="wrap" style="max-width:820px">
+    <a class="back" href="@(isEdit ? $"/dapur/po/{Model.Id}" : "/dapur/po")">@(isEdit ? "Detail PO" : "PO")</a>
+    <div class="page-head"><div>
+        <h1>@(isEdit ? "Ubah PO" : "Buka PO")</h1>
+        <p>@(isEdit ? $"{Model.ProductName}, {Model.Reserved} porsi sudah dipesan" : "Tentukan kuota, kapan PO ditutup, dan di mana pembeli mengambil.")</p>
+    </div></div>
+    <form method="post" class="panel form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        @if (Model.CopiedFrom is { } copied)
+        {
+            <p class="notice">Kuota, titik ambil, dan catatan disalin dari PO @Wib.Date(copied). Jamnya digeser ke hari berikutnya, jadi cek dulu sebelum dibuka.</p>
+        }
+        @if (!isEdit)
+        {
+            <div class="field">
+                <label asp-for="ProductId"></label>
+                <select asp-for="ProductId">
+                    <option value="">Pilih menu…</option>
+                    @foreach (var p in Model.Products)
+                    {
+                        <option value="@p.Id" disabled="@p.HasRunningBatch" selected="@(Model.ProductId == p.Id)">@p.Name, @Ui.Rp(p.Price)@(p.HasRunningBatch ? " (PO masih berjalan)" : "")</option>
+                    }
+                </select>
+                <span asp-validation-for="ProductId" class="field-error"></span>
+            </div>
+        }
+        <div class="form-row two">
+            <div class="field">
+                <label asp-for="Quota"></label>
+                <input asp-for="Quota" type="number" inputmode="numeric" min="@Math.Max(1, Model.Reserved)" max="500" />
+                <span class="hint">@(isEdit ? $"Tidak boleh kurang dari {Model.Reserved} porsi yang sudah dipesan." : "Berapa porsi yang sanggup kamu buat.")</span>
+                <span asp-validation-for="Quota" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="OrderCloseAt"></label>
+                <input asp-for="OrderCloseAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span class="hint">Waktu WIB. Setelah ini pembeli tidak bisa pesan.</span>
+                <span asp-validation-for="OrderCloseAt" class="field-error"></span>
+            </div>
+        </div>
+        <div class="form-row two">
+            <div class="field">
+                <label asp-for="PickupStartAt"></label>
+                <input asp-for="PickupStartAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="PickupStartAt" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="PickupEndAt"></label>
+                <input asp-for="PickupEndAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="PickupEndAt" class="field-error"></span>
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="PickupLocation"></label>
+            @if (Model.PickupPoints.Count > 0)
+            {
+                <div class="chips" style="flex-wrap:wrap">
+                    @foreach (var pp in Model.PickupPoints)
+                    {
+                        <button type="button" class="chip @(pp.Name == Model.PickupLocation ? "on" : "")" data-fill="@pp.Name" data-target="#PickupLocation">@pp.Name</button>
+                    }
+                </div>
+            }
+            <input asp-for="PickupLocation" placeholder="Lobby Gedung Informatika" />
+            <span class="hint">Pilih dari <a href="/dapur/titik-ambil">titik ambil tersimpan</a> atau ketik lokasi lain.</span>
+            <span asp-validation-for="PickupLocation" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Note"></label>
+            <textarea asp-for="Note" rows="2" placeholder="Misal: bawa wadah sendiri dapat potongan Rp1.000"></textarea>
+            <span asp-validation-for="Note" class="field-error"></span>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-lg" type="submit">@(isEdit ? "Simpan perubahan" : "Buka PO sekarang")</button>
+            <a class="btn btn-quiet btn-lg" href="@(isEdit ? $"/dapur/po/{Model.Id}" : "/dapur/po")">Batal</a>
+        </div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

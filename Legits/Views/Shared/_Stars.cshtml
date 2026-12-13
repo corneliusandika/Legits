@@ -1,0 +1,8 @@
+@model double
+@{ var full = (int)Math.Round(Model); }
+<span class="stars" style="@Ui.RateStyle(Model)" role="img" aria-label="@Model.ToString("0.#") dari 5 bintang">
+    @for (var i = 1; i <= 5; i++)
+    {
+        <svg class="ico @(i <= full ? "" : "off")" aria-hidden="true"><use href="#i-star"/></svg>
+    }
+</span>

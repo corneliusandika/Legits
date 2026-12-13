@@ -1,0 +1,52 @@
+@model PicksVm
+@{ ViewData["Title"] = "Favorit"; }
+<div class="wrap page">
+    <div class="page-head"><div><h1>Favorit</h1><p>Kamu dikabari lewat notifikasi setiap kali menu atau toko di sini buka PO.</p></div></div>
+
+    <section>
+        <h2 class="picks-title">Toko yang kamu ikuti</h2>
+        @if (Model.Shops.Count == 0)
+        {
+            <p class="muted">Belum ada. Tekan “Ikuti toko” di halaman toko mana pun.</p>
+        }
+        else
+        {
+            <div class="shop-row">
+                @foreach (var t in Model.Shops)
+                {
+                    <a class="shop-tile" href="/toko/@t.Seller.Id">
+                        <span class="avatar avatar-lg @Ui.Tone(t.Seller)" aria-hidden="true">@t.Seller.DisplayShopName[..1]</span>
+                        <span>
+                            <strong>@t.Seller.DisplayShopName</strong>
+                            <small>
+                                @if (t.Sales?.Average is { } avg) { <span class="rating" style="@Ui.RateStyle(avg)">@Ui.Icon("star")@avg.ToString("0.0")</span> }
+                                <span>@(t.Sales?.Sold > 0 ? $"{t.Sales.Sold} terjual" : "Toko baru")</span>
+                            </small>
+                            <small>@(t.OpenMenus > 0 ? $"{t.OpenMenus} menu bisa dipesan" : "Belum ada yang bisa dipesan")</small>
+                        </span>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="menu-group">
+        <div class="group-head"><h2>Menu favorit</h2></div>
+        @if (Model.Menus.Count == 0)
+        {
+            <div class="empty">
+                <partial name="_Empty" model='("Belum ada menu favorit", "Tekan ikon hati di foto menu yang kamu suka, nanti muncul di sini.")' />
+                <a class="btn" href="/menu">Cari menu</a>
+            </div>
+        }
+        else
+        {
+            <div class="cards">
+                @foreach (var p in Model.Menus)
+                {
+                    <partial name="_MenuCard" model="new MenuCardVm(p, Model.Batches.GetValueOrDefault(p.Id), Model.Now, Model.Sales.GetValueOrDefault(p.Id))" />
+                }
+            </div>
+        }
+    </section>
+</div>

@@ -1,0 +1,69 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Menu";
+    bool archived = ViewBag.ShowArchived; int archivedCount = ViewBag.ArchivedCount; DateTime now = ViewBag.Now;
+}
+<div class="page"><div class="wrap">
+    <div class="page-head">
+        <div><h1>Dapur</h1><p>Menu yang kamu jual. Buka PO dari sini.</p></div>
+        <div class="actions"><a class="btn" href="/dapur/produk/baru">Menu baru</a></div>
+    </div>
+    <partial name="_KitchenNav" />
+    <nav class="tabs" aria-label="Filter menu">
+        <a href="/dapur/produk" aria-current="@(!archived ? "page" : null)">Aktif</a>
+        <a href="/dapur/produk?arsip=true" aria-current="@(archived ? "page" : null)">Diarsipkan <span class="n">@archivedCount</span></a>
+    </nav>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='archived ? ("Arsip kosong", "Menu yang dihapus tapi punya riwayat pesanan akan disimpan di sini.") : ("Belum ada menu", "Tambahkan menu pertama: nama, harga, foto, dan sedikit cerita.")' />
+            @if (!archived) { <a class="btn" href="/dapur/produk/baru">Tambah menu</a> }
+        </div>
+    }
+    @foreach (var p in Model)
+    {
+        var running = p.Batches.FirstOrDefault();
+        <div class="product-row">
+            <div class="thumb">
+                @if (p.ImageId is not null) { <img src="@Ui.ImageUrl(p.ImageId)" alt="" loading="lazy" /> }
+                else { <span class="no-photo">@Ui.Icon(Ui.CategoryIcon(p.Category))</span> }
+            </div>
+            <div style="min-width:0">
+                <h3><a href="/menu/@p.Id" style="color:inherit; text-decoration:none">@p.Name</a></h3>
+                <div class="meta">
+                    <span class="price">@Ui.Rp(p.Price)</span>
+                    <span>@Ui.Name(p.Category)</span>
+                    @if (running is not null)
+                    {
+                        var st = running.StateAt(now);
+                        <span class="pill b-@st">PO @Ui.StateLabel(st).ToLowerInvariant(), @running.Reserved dari @running.Quota porsi</span>
+                    }
+                    else if (!archived) { <span class="pill b-Closed">Tidak ada PO</span> }
+                </div>
+            </div>
+            <div class="row-actions">
+                @if (archived)
+                {
+                    <form class="inline-form" method="post" action="/dapur/produk/@p.Id/aktifkan">@Html.AntiForgeryToken()<button class="btn btn-ghost btn-sm">Aktifkan</button></form>
+                }
+                else
+                {
+                    @if (running is not null)
+                    {
+                        <a class="btn btn-sm" href="/dapur/po/@running.Id">Pesanan</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm" href="/dapur/po/baru?produk=@p.Id">Buka PO</a>
+                    }
+                    <a class="btn btn-ghost btn-sm" href="/dapur/produk/@p.Id/ubah">Ubah</a>
+                    <form class="inline-form" method="post" action="/dapur/produk/@p.Id/hapus" data-confirm="Kalau menu ini pernah dipesan, ia akan diarsipkan supaya riwayat pesanan tetap ada." data-confirm-title="Hapus @p.Name?" data-confirm-ok="Hapus">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</div></div>

@@ -1,0 +1,24 @@
+@model List<Batch>
+@{ ViewData["Title"] = "PO"; string tab = ViewBag.Tab; DateTime now = ViewBag.Now; HashSet<int> running = ViewBag.RunningProducts; }
+<div class="page"><div class="wrap">
+    <div class="page-head">
+        <div><h1>Dapur</h1><p>Sesi PO yang kamu buka dan pesanan di dalamnya.</p></div>
+        <div class="actions"><a class="btn" href="/dapur/po/baru">Buka PO</a></div>
+    </div>
+    <partial name="_KitchenNav" />
+    <nav class="tabs" aria-label="Filter PO">
+        <a href="/dapur/po" aria-current="@(tab == "berjalan" ? "page" : null)">Berjalan <span class="n">@ViewBag.RunningCount</span></a>
+        <a href="/dapur/po?tab=riwayat" aria-current="@(tab == "riwayat" ? "page" : null)">Riwayat <span class="n">@ViewBag.HistoryCount</span></a>
+    </nav>
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='tab == "riwayat" ? ("Belum ada riwayat", "PO yang sudah ditutup akan tersimpan di sini.") : ("Tidak ada PO berjalan", "Buka PO dengan kuota dan jam tutup, lalu bagikan link menunya.")' />
+            @if (tab != "riwayat") { <a class="btn" href="/dapur/po/baru">Buka PO</a> }
+        </div>
+    }
+    @foreach (var b in Model)
+    {
+        <partial name="_BatchRow" model='new BatchRowVm(b, now, tab == "riwayat" && !b.Product.IsArchived && !running.Contains(b.ProductId))' />
+    }
+</div></div>

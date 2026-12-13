@@ -1,0 +1,34 @@
+@model OrderFormVm
+@{
+    ViewData["Title"] = "Ubah pesanan";
+    Order o = ViewBag.Order;
+    var b = o.Batch; var p = b.Product;
+    var max = Math.Min(OrderService.MaxPerOrder, b.Remaining + o.Quantity);
+}
+<div class="page"><div class="wrap" style="max-width:640px">
+    <a class="back" href="/pesanan#order-@o.Id">Pesanan saya</a>
+    <div class="page-head"><div><h1>Ubah pesanan</h1><p>@p.Name dari @p.Seller.DisplayShopName</p></div></div>
+    <form method="post" class="panel form" data-order data-price="@o.UnitPrice" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        <p class="notice">PO ditutup @Wib.Day(b.OrderCloseAt, DateTime.UtcNow) pukul @Wib.Time(b.OrderCloseAt). Setelah itu pesanan tidak bisa diubah.</p>
+        <div class="field">
+            <label asp-for="Quantity">Jumlah porsi</label>
+            <div class="stepper" data-stepper>
+                <button type="button" data-dec aria-label="Kurangi">@Ui.Icon("minus")</button>
+                <input asp-for="Quantity" type="number" inputmode="numeric" min="1" max="@max" />
+                <button type="button" data-inc aria-label="Tambah">@Ui.Icon("plus")</button>
+            </div>
+            <span asp-validation-for="Quantity" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Note"></label>
+            <input asp-for="Note" maxlength="200" />
+            <span asp-validation-for="Note" class="field-error"></span>
+        </div>
+        <div class="total-row"><span class="muted">Total</span><strong data-total>@Ui.Rp(o.Total)</strong></div>
+        <div class="btn-row">
+            <button class="btn btn-lg" type="submit">Simpan perubahan</button>
+            <a class="btn btn-quiet btn-lg" href="/pesanan">Batal</a>
+        </div>
+    </form>
+</div></div>

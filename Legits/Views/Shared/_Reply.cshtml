@@ -1,0 +1,5 @@
+@model (string Shop, string? Text)
+@if (!string.IsNullOrEmpty(Model.Text))
+{
+    <div class="reply"><strong>Balasan @Model.Shop</strong><p>@Model.Text</p></div>
+}

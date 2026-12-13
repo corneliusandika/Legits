@@ -1,0 +1,60 @@
+@model MenuCardVm
+@using System.Security.Claims
+@inject PicksService Picks
+@{
+    var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var p = Model.Product;
+    var b = Model.Batch;
+    var now = Model.Now;
+    var state = b?.StateAt(now);
+    var open = state == BatchState.Open;
+    var closeDay = b is null ? "" : Wib.Day(b.OrderCloseAt, now);
+    closeDay = closeDay == "hari ini" ? "" : Ui.Cap(closeDay);
+    var soon = open && b!.OrderCloseAt - now < TimeSpan.FromHours(1);
+}
+<article class="card @(open ? "" : "is-off")" data-closes>
+    <div class="card-photo">
+        <partial name="_Photo" model="p" />
+        @if (!open) { <span class="card-flag">@(b is null ? "Belum buka PO" : Ui.StateLabel(state!.Value))</span> }
+        @if (uid != p.SellerId) { <partial name="_Favorite" model="new FavoriteVm(p.Id, p.Name, (await Picks.FavoriteIdsAsync(uid)).Contains(p.Id), true)" /> }
+    </div>
+    <div class="card-text">
+        <h3><a href="/menu/@p.Id">@p.Name</a></h3>
+        <p class="price">@Ui.Rp(p.Price)</p>
+        <p class="card-sales">
+            @if (Model.Sales?.Average is { } avg) { <span class="rating" style="@Ui.RateStyle(avg)" role="img" aria-label="Rating @avg.ToString("0.0")">@Ui.Icon("star")@avg.ToString("0.0")</span> }
+            <span>@(Model.Sales?.Sold > 0 ? $"{Model.Sales.Sold} terjual" : "Menu baru")</span>
+        </p>
+        @if (Model.ShowShop)
+        {
+            <a class="card-shop" href="/toko/@p.SellerId"><span class="avatar @Ui.Tone(p.Seller)" aria-hidden="true">@p.Seller.DisplayShopName[..1]</span><span>@p.Seller.DisplayShopName</span></a>
+        }
+        @if (b is not null)
+        {
+            <div class="card-pick">
+                <p class="card-line">@Ui.Icon("bag")<strong><span class="sr-only">Ambil </span>@Ui.Cap(Wib.Day(b.PickupStartAt, now)) @Wib.Time(b.PickupStartAt)</strong></p>
+                <p class="card-line card-place">@Ui.Icon("pin")<span><span class="sr-only">di </span>@b.PickupLocation</span></p>
+                @if (open)
+                {
+                    <div class="card-state">
+                        <span class="card-close @(soon ? "is-late" : null)" title="Batas pesan">
+                            @Ui.Icon("clock")
+                            @if (soon)
+                            {
+                                <time datetime="@Ui.Iso(b.OrderCloseAt)" data-countdown="@Ui.Iso(b.OrderCloseAt)" data-style="minutes" data-suffix=" lagi">@Wib.Relative(b.OrderCloseAt, now)</time>
+                            }
+                            else
+                            {
+                                <span><span class="sr-only">Pesan sebelum </span>@closeDay @Wib.Time(b.OrderCloseAt)</span>
+                            }
+                        </span>
+                        <span class="card-meter">
+                            <progress value="@(b.Quota - b.Remaining)" max="@Math.Max(1, b.Quota)" aria-hidden="true"></progress>
+                            <span class="@(b.Remaining < 5 ? "is-late" : null)">@(b.Remaining < 5 ? "Tinggal" : "Sisa") @b.Remaining<span class="sr-only"> porsi</span></span>
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</article>

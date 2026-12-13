@@ -1,0 +1,7 @@
+@{ var path = Context.Request.Path.Value ?? ""; string? Cur(string p) => path == p ? "page" : null; }
+<nav class="subnav" aria-label="Akun">
+    <a href="/akun/profil" aria-current="@Cur("/akun/profil")">Profil &amp; toko</a>
+    <a href="/akun/verifikasi-its" aria-current="@Cur("/akun/verifikasi-its")">Verifikasi ITS</a>
+    <a href="/akun/password" aria-current="@Cur("/akun/password")">Password</a>
+    <a href="/akun/hapus" aria-current="@Cur("/akun/hapus")">Hapus akun</a>
+</nav>

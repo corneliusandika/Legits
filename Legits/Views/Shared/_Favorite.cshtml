@@ -1,0 +1,22 @@
+@* Tombol simpan favorit. Tamu diarahkan ke halaman masuk, lalu kembali ke sini. *@
+@model FavoriteVm
+@{
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var cls = Model.Compact ? "fav" : "link-btn fav-text";
+    var label = Model.On ? "Tersimpan di favorit" : "Simpan ke favorit";
+}
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form class="@(Model.Compact ? "fav-form" : "inline-form")" method="post" action="/favorit/menu/@Model.ProductId" data-toggle>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="on" value="@(Model.On ? "false" : "true")" />
+        <input type="hidden" name="returnUrl" value="@here" />
+        <button type="submit" class="@cls" aria-pressed="@(Model.On ? "true" : "false")" aria-label="@(Model.Compact ? $"Simpan {Model.Name} ke favorit" : null)">
+            @Ui.Icon("heart")@if (!Model.Compact) { <span data-on="Tersimpan di favorit" data-off="Simpan ke favorit">@label</span> }
+        </button>
+    </form>
+}
+else
+{
+    <a class="@cls" href="/akun/masuk?returnUrl=@Uri.EscapeDataString(here)" aria-label="@(Model.Compact ? $"Masuk untuk menyimpan {Model.Name} ke favorit" : null)">@Ui.Icon("heart")@if (!Model.Compact) { <span>@label</span> }</a>
+}

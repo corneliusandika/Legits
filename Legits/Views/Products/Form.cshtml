@@ -1,0 +1,53 @@
+@model ProductFormVm
+@{
+    var isEdit = Model.Id is not null;
+    ViewData["Title"] = isEdit ? "Ubah menu" : "Menu baru";
+}
+<div class="page"><div class="wrap" style="max-width:820px">
+    <a class="back" href="/dapur/produk">Menu</a>
+    <div class="page-head"><div><h1>@(isEdit ? "Ubah menu" : "Menu baru")</h1><p>@(isEdit ? "Perubahan harga berlaku untuk pesanan berikutnya." : "Setelah disimpan, kamu langsung bisa buka PO.")</p></div></div>
+    <form method="post" enctype="multipart/form-data" class="panel form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        <div class="field">
+            <span class="label">Foto</span>
+            <div class="upload">
+                <div class="upload-preview" id="photo-preview">
+                    @if (Model.ExistingImageId is not null) { <img src="@Ui.ImageUrl(Model.ExistingImageId)" alt="Foto sekarang" /> }
+                    else { <span class="no-photo">@Ui.Icon("image")</span> }
+                </div>
+                <div style="display:grid; gap:8px">
+                    <input asp-for="Photo" type="file" accept="image/jpeg,image/png,image/webp" data-photo-input="#photo-preview" />
+                    <span class="hint" data-photo-hint>JPG, PNG, atau WebP, maksimal 2 MB. Foto terang dari dekat paling menggugah.</span>
+                    @if (Model.ExistingImageId is not null) { <label class="check"><input asp-for="RemovePhoto" /> Hapus foto sekarang</label> }
+                    <span asp-validation-for="Photo" class="field-error"></span>
+                </div>
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Name"></label>
+            <input asp-for="Name" placeholder="Risol Mayo Smoked Beef" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+        <div class="form-row two">
+            <div class="field">
+                <label asp-for="Price"></label>
+                <div class="prefix"><span>Rp</span><input asp-for="Price" type="number" inputmode="numeric" min="500" step="500" placeholder="5000" /></div>
+                <span asp-validation-for="Price" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Category"></label>
+                <select asp-for="Category" asp-items="Html.GetEnumSelectList<Category>()"></select>
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Description"></label>
+            <textarea asp-for="Description" rows="4" placeholder="Isi, rasa, ukuran porsi, dan hal yang bikin beda"></textarea>
+            <span asp-validation-for="Description" class="field-error"></span>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-lg" type="submit">@(isEdit ? "Simpan perubahan" : "Simpan & buka PO")</button>
+            <a class="btn btn-quiet btn-lg" href="/dapur/produk">Batal</a>
+        </div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

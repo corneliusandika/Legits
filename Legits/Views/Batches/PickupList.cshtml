@@ -1,0 +1,61 @@
+@model Batch
+@{
+    var b = Model; var p = b.Product;
+    ViewData["Title"] = $"Daftar ambil {p.Name}";
+    var orders = b.Orders.OrderBy(o => o.Buyer.FullName).ToList();
+}
+<div class="page"><div class="wrap pick-sheet">
+    <div class="no-print" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap">
+        <a class="btn btn-quiet" href="/dapur/po/@b.Id">Kembali</a>
+        <button class="btn" type="button" onclick="window.print()">Cetak</button>
+    </div>
+    <h1 style="font-size:2rem">@p.Name</h1>
+    <p class="muted" style="margin-top:6px">@p.Seller.DisplayShopName, ambil @Wib.Range(b.PickupStartAt, b.PickupEndAt) di @b.PickupLocation</p>
+    <p style="margin:14px 0 4px"><strong>@orders.Sum(o => o.Quantity) porsi</strong> untuk <strong>@orders.Count pembeli</strong>, belum lunas @Ui.Rp(orders.Where(o => !o.IsPaid).Sum(o => o.Total))</p>
+    @if (orders.Count == 0)
+    {
+        <p class="muted">Belum ada pesanan.</p>
+    }
+    else
+    {
+    <p class="muted no-print" style="margin-bottom:20px">@orders.Count(o => o.Status == OrderStatus.Completed) dari @orders.Count sudah diambil. Cocokkan kode di HP pembeli sebelum menyerahkan pesanan.</p>
+    <div class="table-wrap">
+        <table class="data stack-sm">
+            <thead><tr><th class="print-only" style="width:44px"></th><th>Kode</th><th>Nama</th><th class="num">Porsi</th><th class="num">Tagihan</th><th>Catatan</th><th class="num no-print">Pengambilan</th></tr></thead>
+            <tbody>
+                @foreach (var o in orders)
+                {
+                    <tr id="o-@o.Id">
+                        <td class="print-only"><span class="box" aria-hidden="true"></span></td>
+                        <td data-label="Kode"><strong class="code code-lg">@o.PickupCode</strong></td>
+                        <td><strong>@o.Buyer.FullName</strong><div class="sub">#@o.Id, @Phone.Display(o.Buyer.WhatsApp)</div></td>
+                        <td class="num" data-label="Porsi"><strong>@o.Quantity</strong></td>
+                        <td class="num" data-label="Tagihan">@(o.IsPaid ? "Lunas" : Ui.Rp(o.Total))</td>
+                        <td>@o.Note</td>
+                        <td class="num no-print">
+                            @if (o.Status == OrderStatus.Completed)
+                            {
+                                <span class="pill s-@o.Status">Sudah diambil</span>
+                            }
+                            else if (OrderService.NextStatuses(o.Status).Contains(OrderStatus.Completed))
+                            {
+                                var money = o.IsPaid ? "Sudah lunas." : $"Terima tunai {Ui.Rp(o.Total)}, pesanan otomatis lunas.";
+                                <form class="inline-form" method="post" action="/dapur/po/pesanan/@o.Id/status" data-confirm="@($"{o.Buyer.FullName}, {o.Quantity} porsi. {money}")" data-confirm-title="Kode @o.PickupCode cocok?" data-confirm-ok="Sudah diambil" data-confirm-safe>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="status" value="@OrderStatus.Completed" />
+                                    <input type="hidden" name="returnUrl" value="/dapur/po/@b.Id/daftar-ambil#o-@o.Id" />
+                                    <button type="submit" class="btn btn-sm" aria-label="Sudah diambil @o.Buyer.FullName">Sudah diambil</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a href="/dapur/po/@b.Id#o-@o.Id">Konfirmasi dulu</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+</div></div>

@@ -1,0 +1,108 @@
+@model BrowseVm
+@{
+    ViewData["Title"] = Model.HasFilter ? "Cari jajanan" : "Semua menu";
+    var now = Model.Now;
+    var searching = !string.IsNullOrWhiteSpace(Model.Q);
+    var budgets = new[] { 5000, 10000, 15000, 20000 };
+    var days = new (string? Key, string Label)[] { (null, "Kapan saja"), ("hari-ini", "Hari ini"), ("besok", "Besok"), ("nanti", "Setelah besok") };
+    var openCount = Model.Batches.Count(b => b.StateAt(now) == BatchState.Open);
+}
+<div class="wrap browse">
+    @if (searching)
+    {
+        <section class="intro">
+            <h1>Hasil untuk “@Model.Q”</h1>
+        </section>
+    }
+    else
+    {
+        <h1 class="sr-only">Menu jajanan</h1>
+    }
+
+    @if (Model.Shops.Count > 0 && (!Model.HasFilter || searching))
+    {
+        <section class="shops" aria-labelledby="toko-buka">
+            <h2 id="toko-buka">Toko yang lagi buka PO</h2>
+            <div class="shop-row">
+                @foreach (var t in Model.Shops)
+                {
+                    <a class="shop-tile" href="/toko/@t.Seller.Id">
+                        <span class="avatar @Ui.Tone(t.Seller)" aria-hidden="true">@t.Seller.DisplayShopName[..1]</span>
+                        <span>
+                            <strong>@t.Seller.DisplayShopName</strong>
+                            <small>
+                                @if (t.Sales?.Average is { } avg) { <span class="rating" style="@Ui.RateStyle(avg)">@Ui.Icon("star")@avg.ToString("0.0")</span> }
+                                <span>@(t.OpenMenus > 0 ? $"{t.OpenMenus} menu" : "Habis")</span>
+                            </small>
+                        </span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="filters">
+        <nav class="cats" aria-label="Kategori">
+            <a href="@Model.Url(null, Model.Day)" aria-current="@(Model.Category is null ? "true" : null)">Semua</a>
+            @foreach (var c in Enum.GetValues<Category>())
+            {
+                <a href="@Model.Url(c, Model.Day)" aria-current="@(Model.Category == c ? "true" : null)">@Ui.Name(c)</a>
+            }
+        </nav>
+        <div class="filter-row">
+            <nav class="days" aria-label="Hari ambil">
+                <span>Ambil</span>
+                @foreach (var d in days)
+                {
+                    <a href="@Model.Url(Model.Category, d.Key)" aria-current="@(Model.Day == d.Key ? "true" : null)">@d.Label</a>
+                }
+            </nav>
+            <form method="get" action="/menu" aria-label="Harga dan urutan">
+                @if (searching) { <input type="hidden" name="q" value="@Model.Q" /> }
+                @if (Model.Category is not null) { <input type="hidden" name="kategori" value="@Model.Category" /> }
+                @if (Model.Day is not null) { <input type="hidden" name="hari" value="@Model.Day" /> }
+                <label>Harga
+                    <select name="budget" data-autosubmit>
+                        <option value="">Semua</option>
+                        @foreach (var b in budgets)
+                        {
+                            <option value="@b" selected="@(Model.MaxPrice == b)">Sampai @Ui.Rp(b)</option>
+                        }
+                    </select>
+                </label>
+                <label>Urutkan
+                    <select name="urut" data-autosubmit>
+                        <option value="segera" selected="@(Model.Sort == "segera")">Segera tutup</option>
+                        <option value="termurah" selected="@(Model.Sort == "termurah")">Termurah</option>
+                        <option value="terbaru" selected="@(Model.Sort == "terbaru")">Terbaru</option>
+                    </select>
+                </label>
+                <noscript><button class="btn btn-ghost btn-sm" type="submit">Terapkan</button></noscript>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Batches.Count == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='(Model.HasFilter ? "Belum ada yang cocok" : "Belum ada PO yang buka", Model.HasFilter ? "Coba kata, hari ambil, atau kategori lain." : "Penjual biasanya buka PO pagi hari. Atau kamu yang buka PO pertama?")' />
+            @if (Model.HasFilter) { <a class="btn" href="/menu">Lihat semua menu</a> }
+            else { <a class="btn" href="/dapur/po/baru">Buka PO</a> }
+        </div>
+    }
+    else
+    {
+        <section class="menu-group">
+            <div class="group-head">
+                <h2>@(openCount > 0 ? $"{openCount} menu bisa dipesan" : "Semua porsinya sudah habis")</h2>
+                @if (Model.HasFilter) { <a href="/menu">Hapus filter</a> }
+            </div>
+            <div class="cards">
+                @foreach (var b in Model.Batches)
+                {
+                    <partial name="_MenuCard" model="new MenuCardVm(b.Product, b, now, Model.Sales.GetValueOrDefault(b.ProductId))" />
+                }
+            </div>
+        </section>
+    }
+</div>

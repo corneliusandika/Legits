@@ -1,0 +1,24 @@
+@model BatchRowVm
+@{
+    var b = Model.Batch; var now = Model.Now; var s = b.StateAt(now);
+    var waiting = b.Orders.Count(o => o.Status == OrderStatus.Pending);
+}
+<article class="batch-row">
+    <div>
+        <h3><a href="/dapur/po/@b.Id">@b.Product.Name</a></h3>
+        <div class="meta">
+            <span>Ambil @Wib.DayRange(b.PickupStartAt, b.PickupEndAt, now)</span>
+            <span>@b.PickupLocation</span>
+        </div>
+    </div>
+    <partial name="_Quota" model="new QuotaVm(b.Remaining, b.Quota)" />
+    <div class="right">
+        <span class="pill b-@s">@Ui.StateLabel(s)</span>
+        @if (s == BatchState.Open)
+        {
+            <small class="muted">Tutup <time data-countdown="@Ui.Iso(b.OrderCloseAt)" data-style="minutes" data-suffix=" lagi" data-done="sekarang">@Wib.Relative(b.OrderCloseAt, now)</time></small>
+        }
+        @if (waiting > 0) { <small class="todo">@waiting perlu konfirmasi</small> }
+        @if (Model.Reopen) { <a class="btn btn-ghost btn-sm" href="/dapur/po/baru?dari=@b.Id" aria-label="Buka lagi PO @b.Product.Name">Buka lagi</a> }
+    </div>
+</article>

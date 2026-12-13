@@ -1,0 +1,124 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject Legits.Data.AppDbContext Db
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    bool Is(string prefix) => path.StartsWith(prefix) || (prefix == "/menu" && path.StartsWith("/toko"));
+    string? Cur(string prefix) => Is(prefix) ? "page" : null;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    AppUser? me = null;
+    int myActive = 0, kitchenTodo = 0, unread = 0;
+    if (signedIn && uid is not null)
+    {
+        me = await Db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == uid);
+        myActive = await Db.Orders.CountAsync(o => o.BuyerId == uid && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.Confirmed || o.Status == OrderStatus.Ready));
+        unread = await Db.Notifications.CountAsync(n => n.UserId == uid && !n.IsRead);
+        kitchenTodo = await Db.Orders.CountAsync(o => o.Batch.Product.SellerId == uid && o.Status == OrderStatus.Pending);
+    }
+    var title = ViewData["Title"] as string;
+    var toast = TempData["toast"] as string;
+    var toastTone = TempData["toastTone"] as string ?? "success";
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@(string.IsNullOrEmpty(title) ? "Legits, pasar jajanan mahasiswa ITS" : $"{title} - Legits")</title>
+    <meta name="description" content="Legits: pesan jajanan buatan teman kampus lewat PO per batch, ambil langsung di titik kampus. Tanpa ongkir." />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="~/fonts/young-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <partial name="_Icons" />
+    <a class="sr-only" href="#isi">Lewati ke konten</a>
+
+    @if (ViewData["Bare"] is not true)
+    {
+    <header class="top">
+        <div class="wrap top-in">
+            <a class="logo" href="@(signedIn ? "/menu" : "/")" aria-label="Legits, beranda">Legits</a>
+            <form class="search" action="/menu" method="get" role="search">
+                <label class="sr-only" for="q">Cari menu</label>
+                @Ui.Icon("search")
+                <input id="q" name="q" type="search" placeholder="Cari menu atau nama toko" value="@Context.Request.Query["q"]" autocomplete="off" />
+            </form>
+            <nav class="nav" aria-label="Utama">
+                <a class="wide" href="/menu" aria-current="@Cur("/menu")">Menu</a>
+                @if (signedIn)
+                {
+                    <a class="wide" href="/pesanan" aria-current="@Cur("/pesanan")">Pesanan @if (myActive > 0) { <span class="count">@myActive</span> }</a>
+                    <a class="wide" href="/dapur" aria-current="@Cur("/dapur")">Dapur @if (kitchenTodo > 0) { <span class="count">@kitchenTodo</span> }</a>
+                    <a class="nav-ico" href="/favorit" aria-label="Favorit" title="Favorit" aria-current="@Cur("/favorit")">@Ui.Icon("heart")</a>
+                    <a class="nav-ico" href="/notifikasi" aria-label="@(unread > 0 ? $"Notifikasi, {unread} belum dibaca" : "Notifikasi")" title="Notifikasi" aria-current="@Cur("/notifikasi")">@Ui.Icon("bell")@if (unread > 0) { <span class="count">@(unread > 99 ? "99+" : unread.ToString())</span> }</a>
+                    <details class="menu">
+                        <summary aria-label="Menu akun"><span class="avatar">@me?.Initials</span></summary>
+                        <div class="menu-panel">
+                            <div class="who"><strong>@me?.FullName</strong><span>@me?.Email</span></div>
+                            <a href="/akun/profil">Profil &amp; toko</a>
+                            @if (me is not null) { <a href="/toko/@me.Id">Lihat halaman tokoku</a> }
+                            <a href="/akun/password">Ganti password</a>
+                            <a href="/tentang">Cara kerja Legits</a>
+                            <form method="post" action="/akun/keluar">
+                                @Html.AntiForgeryToken()
+                                <button type="submit">Keluar</button>
+                            </form>
+                        </div>
+                    </details>
+                }
+                else
+                {
+                    <a class="wide" href="/dapur">Mulai jualan</a>
+                    <a href="/akun/masuk?returnUrl=@Uri.EscapeDataString(path)">Masuk</a>
+                    <a class="btn btn-dark btn-sm" href="/akun/daftar">Daftar</a>
+                }
+            </nav>
+        </div>
+    </header>
+    }
+
+    @if (!string.IsNullOrEmpty(toast))
+    {
+        <div class="toast t-@toastTone" role="status" aria-live="polite" data-toast>
+            @Ui.Icon(toastTone == "error" ? "alert" : toastTone == "info" ? "info" : "check")
+            <span>@toast</span>
+            <button type="button" aria-label="Tutup pesan" data-toast-close>@Ui.Icon("x", "ico-sm")</button>
+        </div>
+    }
+
+    <main id="isi">
+        @RenderBody()
+    </main>
+
+    @if (ViewData["Bare"] is not true)
+    {
+    @if (ViewData["HideTabs"] is not true)
+    {
+    <nav class="tabbar" aria-label="Navigasi bawah">
+        <a href="/menu" aria-current="@Cur("/menu")">@Ui.Icon("home")Menu</a>
+        <a href="/pesanan" aria-current="@Cur("/pesanan")">@Ui.Icon("receipt")Pesanan @if (myActive > 0) { <span class="count">@myActive</span> }</a>
+        <a href="/dapur" aria-current="@Cur("/dapur")">@Ui.Icon("chef")Dapur @if (kitchenTodo > 0) { <span class="count">@kitchenTodo</span> }</a>
+        <a href="@(signedIn ? "/akun/profil" : "/akun/masuk")" aria-current="@Cur("/akun")">@Ui.Icon("user")@(signedIn ? "Akun" : "Masuk")</a>
+    </nav>
+    }
+    }
+
+    <dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title">
+        <form method="dialog">
+            <div class="body"><h2 id="confirm-title">Yakin?</h2><p id="confirm-text"></p></div>
+            <div class="foot">
+                <button class="btn btn-quiet" value="cancel">Batal</button>
+                <button class="btn btn-red" value="ok" id="confirm-ok">Ya, lanjut</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

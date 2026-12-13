@@ -1,0 +1,36 @@
+@model List<Notification>
+@{ ViewData["Title"] = "Notifikasi"; DateTime now = ViewBag.Now; var unread = Model.Count(n => !n.IsRead); }
+<div class="page"><div class="wrap" style="max-width:820px">
+    <div class="page-head">
+        <div><h1>Notifikasi</h1>@if (Model.Count > 0) { <p>@(unread > 0 ? $"{unread} belum dibaca." : "Semua sudah dibaca.")</p> }</div>
+        @if (unread > 0)
+        {
+            <form method="post" action="/notifikasi/dibaca">@Html.AntiForgeryToken()<button class="btn btn-ghost btn-sm" type="submit">Tandai semua dibaca</button></form>
+        }
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='("Belum ada notifikasi", "Kabar soal pesananmu dan PO dari toko yang kamu ikuti akan muncul di sini.")' />
+            <a class="btn" href="/menu">Cari menu</a>
+        </div>
+    }
+    else
+    {
+        <ul class="notifs">
+            @foreach (var n in Model)
+            {
+                <li>
+                    <a class="notif @(n.IsRead ? "" : "is-unread")" href="/notifikasi/@n.Id">
+                        <span>
+                            <strong>@n.Title</strong>
+                            @if (!n.IsRead) { <span class="sr-only">(belum dibaca)</span> }
+                            @if (n.Text is not null) { <span class="text">@n.Text</span> }
+                        </span>
+                        <time datetime="@Ui.Iso(n.CreatedAt)">@Ui.Cap(Wib.Relative(n.CreatedAt, now))</time>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div></div>

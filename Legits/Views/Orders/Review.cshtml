@@ -1,0 +1,38 @@
+@model ReviewFormVm
+@{
+    ViewData["Title"] = "Ulasan";
+    var o = Model.Order!; var p = o.Batch.Product;
+}
+<div class="page"><div class="wrap" style="max-width:640px">
+    <a class="back" href="/pesanan?tab=selesai">Pesanan selesai</a>
+    <div class="page-head"><div><h1>@(Model.IsEdit ? "Ubah ulasan" : "Gimana rasanya?")</h1><p>@o.Quantity× @p.Name dari @p.Seller.DisplayShopName</p></div></div>
+    <form method="post" class="panel form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        <fieldset class="field">
+            <legend class="label">Rating</legend>
+            <div class="star-input">
+                @for (var i = 5; i >= 1; i--)
+                {
+                    <input type="radio" id="r@(i)" name="Rating" value="@i" checked="@(Model.Rating == i)" />
+                    <label for="r@(i)" title="@i bintang"><span class="sr-only">@i bintang</span>@Ui.Icon("star")</label>
+                }
+            </div>
+            <span asp-validation-for="Rating" class="field-error"></span>
+        </fieldset>
+        <div class="field">
+            <label asp-for="Comment"></label>
+            <textarea asp-for="Comment" rows="4" placeholder="Ceritakan rasanya, porsinya, atau ketepatan waktunya"></textarea>
+            <span asp-validation-for="Comment" class="field-error"></span>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-lg" type="submit">@(Model.IsEdit ? "Simpan ulasan" : "Kirim ulasan")</button>
+        </div>
+    </form>
+    @if (Model.IsEdit)
+    {
+        <form method="post" action="/pesanan/@o.Id/ulasan/hapus" style="margin-top:16px" data-confirm="Ulasanmu akan dihapus dari halaman menu dan toko." data-confirm-title="Hapus ulasan?" data-confirm-ok="Hapus">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-danger btn-sm" type="submit">Hapus ulasan</button>
+        </form>
+    }
+</div></div>

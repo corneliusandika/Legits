@@ -1,0 +1,196 @@
+@model ProductDetailVm
+@{
+    var p = Model.Product;
+    var b = Model.RunningBatch;
+    var now = Model.Now;
+    ViewData["Title"] = p.Name;
+    ViewData["HideTabs"] = true;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var state = b?.StateAt(now);
+    var open = state == BatchState.Open;
+    var soon = b is not null && b.OrderCloseAt - now < TimeSpan.FromHours(1);
+    var maxQty = b is null ? 1 : Math.Max(1, Math.Min(OrderService.MaxPerOrder, b.Remaining));
+    var shareUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/menu/{p.Id}";
+    var canOrder = open && !Model.IsOwner && Model.MyActiveOrder is null;
+}
+<div class="wrap">
+    <div class="detail">
+        <div class="detail-photo"><partial name="_Photo" model="p" /></div>
+
+        <div class="detail-info" data-closes>
+            <a class="back" href="/menu" data-back>Semua menu</a>
+            <h1>@p.Name</h1>
+            <p class="card-sales">
+                @if (Model.Sales[p.Id].Average is { } avg) { <span class="rating" style="@Ui.RateStyle(avg)">@Ui.Icon("star")@avg.ToString("0.0")</span> <span>@Model.Sales[p.Id].Reviews ulasan</span> }
+                <span>@(Model.Sales[p.Id].Sold > 0 ? $"{Model.Sales[p.Id].Sold} terjual" : "Menu baru")</span>
+            </p>
+            <p class="price detail-price">@Ui.Rp(p.Price) <small>per porsi</small></p>
+            <p class="desc">@p.Description</p>
+
+            <div class="seller">
+                <span class="avatar avatar-lg @Ui.Tone(p.Seller)" aria-hidden="true">@p.Seller.DisplayShopName[..1]</span>
+                <div>
+                    <strong>@p.Seller.DisplayShopName</strong>
+                    @if (p.Seller.IsItsVerified) { <small class="verified">Terverifikasi ITS</small> }
+                    <small>
+                        @if (Model.SellerStats.Rating is not null) { <span class="rating" style="@Ui.RateStyle(Model.SellerStats.Rating.Value)">@Ui.Icon("star")@Model.SellerStats.Rating.Value.ToString("0.0")</span> }
+                        <span>@(Model.SellerStats.PortionsSold > 0 ? $"{Model.SellerStats.PortionsSold} porsi terjual" : "Toko baru")</span>
+                    </small>
+                </div>
+                <a class="btn btn-ghost btn-sm" href="/toko/@p.SellerId">Kunjungi toko</a>
+            </div>
+
+            @if (b is not null)
+            {
+                <dl class="facts">
+                    <div>
+                        <dt>Pesan sebelum</dt>
+                        <dd>@Ui.Cap(Wib.Day(b.OrderCloseAt, now)), @Wib.Time(b.OrderCloseAt)</dd>
+                        @if (open)
+                        {
+                            <dd class="sub @(soon || b.Remaining < 5 ? "is-late" : "")">
+                                @if (soon) { <span><time data-countdown="@Ui.Iso(b.OrderCloseAt)" data-style="minutes" data-suffix=" lagi">@Wib.Relative(b.OrderCloseAt, now)</time>,</span> }
+                                <span>@(soon ? "sisa" : "Sisa") @b.Remaining porsi</span>
+                            </dd>
+                        }
+                        else
+                        {
+                            <dd class="sub">@(state == BatchState.SoldOut ? "Semua porsi sudah dipesan" : "Sudah ditutup")</dd>
+                        }
+                    </div>
+                    <div>
+                        <dt>Ambil</dt>
+                        <dd>@Ui.Cap(Wib.DayRange(b.PickupStartAt, b.PickupEndAt, now))</dd>
+                        <dd class="sub">@b.PickupLocation</dd>
+                    </div>
+                </dl>
+                @if (!string.IsNullOrEmpty(b.Note)) { <p class="seller-note"><strong>Pesan penjual:</strong> @b.Note</p> }
+            }
+        </div>
+
+        <div class="detail-buy">
+            <section id="pesan" class="order" aria-label="Pesan">
+            @if (b is null)
+            {
+                <p class="notice"><strong>Belum ada PO untuk menu ini.</strong> @(Model.IsOwner ? "Buka PO supaya bisa dipesan." : Model.IsFavorite ? "Kamu dikabari begitu PO-nya dibuka." : "Simpan ke favorit, nanti kamu dikabari begitu PO-nya dibuka.")</p>
+                @if (Model.IsOwner)
+                {
+                    <a class="btn btn-block btn-lg" href="/dapur/po/baru?produk=@p.Id">Buka PO untuk menu ini</a>
+                }
+                else if (p.Seller.WhatsApp is not null)
+                {
+                    <a class="btn btn-ghost btn-block btn-lg" href="@Ui.WaLink(p.Seller.WhatsApp, $"Halo kak, kapan buka PO {p.Name} lagi? (dari Legits)")" target="_blank" rel="noopener">Tanya lewat WhatsApp</a>
+                }
+            }
+            else if (Model.IsOwner)
+            {
+                <p class="notice">Ini menu milikmu. Pesanannya kamu kelola dari Dapur.</p>
+                <a class="btn btn-block btn-lg" href="/dapur/po/@b.Id">Lihat pesanan masuk</a>
+            }
+            else if (Model.MyActiveOrder is { } mine)
+            {
+                <p class="notice">Kamu sudah pesan <strong>@mine.Quantity porsi</strong>. Statusnya @Ui.Name(mine.Status).ToLowerInvariant().</p>
+                <div class="btn-row">
+                    <a class="btn btn-lg" href="/pesanan#order-@mine.Id">Lihat pesananku</a>
+                    @if (mine.BuyerCanEdit(now)) { <a class="btn btn-ghost btn-lg" href="/pesanan/@mine.Id/ubah">Ubah pesanan</a> }
+                </div>
+            }
+            else if (!open)
+            {
+                <button class="btn btn-block btn-lg" disabled>@(state == BatchState.SoldOut ? "Porsinya habis" : "PO sudah ditutup")</button>
+            }
+            else if (!signedIn)
+            {
+                <a class="btn btn-block btn-lg" href="/akun/masuk?returnUrl=@Uri.EscapeDataString($"/menu/{p.Id}#pesan")">Masuk untuk pesan</a>
+                <p class="order-alt">Belum punya akun? <a href="/akun/daftar?returnUrl=@Uri.EscapeDataString($"/menu/{p.Id}#pesan")">Daftar dulu</a></p>
+            }
+            else
+            {
+                <form method="post" action="/pesanan/pesan" class="form" data-order data-price="@p.Price">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="BatchId" value="@b.Id" />
+                    <div class="field-inline">
+                        <label for="Quantity">Jumlah porsi <small>maksimal @maxQty</small></label>
+                        <div class="stepper" data-stepper>
+                            <button type="button" data-dec aria-label="Kurangi">@Ui.Icon("minus")</button>
+                            <input id="Quantity" name="Quantity" type="number" inputmode="numeric" min="1" max="@maxQty" value="1" />
+                            <button type="button" data-inc aria-label="Tambah">@Ui.Icon("plus")</button>
+                        </div>
+                    </div>
+                    <p class="field-inline"><span class="label">Pembayaran</span><span>Tunai saat ambil</span></p>
+                    <div class="field">
+                        <label for="Note">Catatan <small>boleh dikosongkan</small></label>
+                        <input id="Note" name="Note" maxlength="200" placeholder="Misalnya: sausnya dipisah" />
+                    </div>
+                    <button class="btn btn-block btn-lg btn-total" type="submit" data-order-submit><span>Pesan</span><strong data-total>@Ui.Rp(p.Price)</strong></button>
+                </form>
+            }
+            </section>
+            <div class="buy-links">
+                @if (!Model.IsOwner) { <partial name="_Favorite" model="new FavoriteVm(p.Id, p.Name, Model.IsFavorite, false)" /> }
+                <button type="button" class="link-btn" data-share="@shareUrl"><span>Bagikan</span></button>
+            </div>
+        </div>
+    </div>
+
+    @if (canOrder)
+    {
+        <a class="jump-order" href="#pesan" data-jump>
+            <span><strong>@Ui.Rp(p.Price)</strong><small>Sisa @b!.Remaining porsi</small></span>
+            <span class="btn">Pilih porsi</span>
+        </a>
+    }
+
+    <section class="section">
+        <h2>Kata pembeli</h2>
+        @if (Model.Reviews.Count == 0)
+        {
+            <p class="muted">Belum ada ulasan untuk menu ini.</p>
+        }
+        else
+        {
+            <div class="reviews">
+                @foreach (var r in Model.Reviews)
+                {
+                    <article class="review">
+                        <partial name="_Stars" model="(double)r.Rating" />
+                        @if (!string.IsNullOrEmpty(r.Comment)) { <p>@r.Comment</p> }
+                        <footer>@r.Order.Buyer.FirstName, @Wib.Date(r.CreatedAt)</footer>
+                        <partial name="_Reply" model="(p.Seller.DisplayShopName, r.Reply)" />
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    @if (Model.PastBatches.Count > 0)
+    {
+        <section class="section">
+            <h2>PO sebelumnya</h2>
+            <ul class="history">
+                @foreach (var pb in Model.PastBatches)
+                {
+                    <li>
+                        <strong>@Wib.Date(pb.OrderCloseAt)</strong>
+                        <span>@(pb.IsCancelled ? "Dibatalkan" : pb.Reserved >= pb.Quota ? $"Habis, {pb.Quota} porsi" : $"{pb.Reserved} dari {pb.Quota} porsi dipesan")</span>
+                        <span>@pb.PickupLocation</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @foreach (var (judul, daftar) in new[] { ($"Menu lain dari {p.Seller.DisplayShopName}", Model.SameShop), ("Dari toko lain", Model.OtherShops) })
+    {
+        if (daftar.Count == 0) { continue; }
+        <section class="section">
+            <h2>@judul</h2>
+            <div class="cards">
+                @foreach (var x in daftar)
+                {
+                    <partial name="_MenuCard" model="new MenuCardVm(x.Product, x, now, Model.Sales.GetValueOrDefault(x.ProductId), x.Product.SellerId != p.SellerId)" />
+                }
+            </div>
+        </section>
+    }
+</div>

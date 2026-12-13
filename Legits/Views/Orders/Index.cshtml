@@ -1,0 +1,84 @@
+@model MyOrdersVm
+@{ ViewData["Title"] = "Pesanan saya"; var now = Model.Now; }
+<div class="page"><div class="wrap" style="max-width:900px">
+    <div class="page-head"><div><h1>Pesanan saya</h1><p>Pantau status, ubah jumlah, atau tulis ulasan.</p></div></div>
+    <nav class="tabs" aria-label="Status pesanan">
+        <a href="/pesanan" aria-current="@(Model.Tab == "aktif" ? "page" : null)">Berjalan <span class="n">@Model.ActiveCount</span></a>
+        <a href="/pesanan?tab=selesai" aria-current="@(Model.Tab == "selesai" ? "page" : null)">Selesai <span class="n">@Model.DoneCount</span></a>
+        <a href="/pesanan?tab=batal" aria-current="@(Model.Tab == "batal" ? "page" : null)">Dibatalkan <span class="n">@Model.CancelledCount</span></a>
+    </nav>
+
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='Model.Tab switch {
+                "selesai" => ("Belum ada pesanan selesai", "Pesanan yang sudah diambil akan muncul di sini."),
+                "batal" => ("Tidak ada yang dibatalkan", "Bagus, semua pesananmu jalan terus."),
+                _ => ("Belum ada pesanan berjalan", "Lagi lapar? Lihat PO yang buka hari ini.")
+            }' />
+            <a class="btn" href="/menu">Jelajah PO</a>
+        </div>
+    }
+
+    @foreach (var o in Model.Orders)
+    {
+        var b = o.Batch; var p = b.Product; var step = Ui.StatusStep(o.Status);
+        <article class="ticket @(o.Status == OrderStatus.Cancelled ? "is-cancelled" : "")" id="order-@o.Id">
+            <a class="ticket-shop" href="/toko/@p.SellerId"><span class="avatar @Ui.Tone(p.Seller)" aria-hidden="true">@p.Seller.DisplayShopName[..1]</span><strong>@p.Seller.DisplayShopName</strong></a>
+            <div class="ticket-thumb">
+                @if (p.ImageId is not null) { <img src="@Ui.ImageUrl(p.ImageId)" alt="" loading="lazy" /> }
+                else { <span class="no-photo">@Ui.Icon(Ui.CategoryIcon(p.Category))</span> }
+            </div>
+            <div class="ticket-main">
+                <div class="ticket-title">
+                    <h3><a href="/menu/@p.Id">@o.Quantity× @p.Name</a></h3>
+                    <span class="pill s-@o.Status">@Ui.Name(o.Status)</span>
+                    @if (o.Status != OrderStatus.Cancelled) { <span class="pill @(o.IsPaid ? "paid" : "unpaid")">@(o.IsPaid ? "Lunas" : o.ProofImageId is not null ? "Bukti terkirim" : "Belum bayar")</span> }
+                </div>
+                <div class="ticket-meta">
+                    <span>@b.PickupLocation</span>
+                    <span><strong>Ambil @Wib.DayRange(b.PickupStartAt, b.PickupEndAt, now)</strong></span>
+                </div>
+                @if (o.IsActive)
+                {
+                    <p class="pickup-code">Kode ambil <strong>@o.PickupCode</strong></p>
+                }
+                <p class="muted" style="margin-top:8px; font-size:.9rem">@Ui.StatusHint(o)</p>
+                @if (step > 0)
+                {
+                    <div class="steps" aria-label="Tahap @step dari 4">@for (var i = 1; i <= 4; i++) { <i class="@(i <= step ? "on" : "")"></i> }</div>
+                }
+                @if (!string.IsNullOrEmpty(o.Note)) { <p class="ticket-note">“@o.Note”</p> }
+                @if (o.Review is not null)
+                {
+                    <div class="review-quote"><partial name="_Stars" model="(double)o.Review.Rating" /> @if (!string.IsNullOrEmpty(o.Review.Comment)) { <span>@o.Review.Comment</span> }</div>
+                    <partial name="_Reply" model="(p.Seller.DisplayShopName, o.Review.Reply)" />
+                }
+            </div>
+            <div class="ticket-side">
+                <span class="amount price">@Ui.Rp(o.Total)<small>Tunai</small></span>
+                <div class="ticket-actions">
+                    @if (o.IsActive && p.Seller.WhatsApp is not null)
+                    {
+                        <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="@Ui.WaLink(p.Seller.WhatsApp, $"Halo kak, aku pesan {o.Quantity}x {p.Name} di Legits (pesanan #{o.Id}).")">Chat penjual</a>
+                    }
+                    @if (o.BuyerCanEdit(now))
+                    {
+                        <a class="btn btn-ghost btn-sm" href="/pesanan/@o.Id/ubah">Ubah</a>
+                    }
+                    @if (o.BuyerCanCancel(now))
+                    {
+                        <form class="inline-form" method="post" action="/pesanan/@o.Id/batal" data-confirm="Porsi @o.Quantity× @p.Name akan dilepas untuk pembeli lain." data-confirm-title="Batalkan pesanan?" data-confirm-ok="Batalkan pesanan">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-danger btn-sm" type="submit">Batalkan</button>
+                        </form>
+                    }
+                    @if (o.Status == OrderStatus.Completed)
+                    {
+                        <a class="btn btn-sm @(o.Review is null ? "" : "btn-ghost")" href="/pesanan/@o.Id/ulasan">@(o.Review is null ? "Tulis ulasan" : "Ubah ulasan")</a>
+                    }
+                </div>
+            </div>
+        </article>
+    }
+</div></div>

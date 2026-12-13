@@ -1,0 +1,68 @@
+@model RegisterVm
+@{
+    ViewData["Title"] = "Daftar";
+    ViewData["Bare"] = true;
+    var back = Model.ReturnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl);
+}
+<div class="auth">
+    <div class="auth-main">
+        <a class="logo" href="/" aria-label="Legits, beranda">Legits</a>
+        <div class="auth-card rise">
+            <h1>Daftar</h1>
+            <form method="post" class="form" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+                <div class="field">
+                    <div class="float">
+                        <input asp-for="FullName" autocomplete="name" autofocus placeholder=" " />
+                        <label asp-for="FullName"></label>
+                    </div>
+                    <span asp-validation-for="FullName" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <div class="float">
+                        <input asp-for="Email" type="email" autocomplete="email" placeholder=" " />
+                        <label asp-for="Email"></label>
+                    </div>
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+                <div class="form-row two">
+                <div class="field">
+                    <div class="float">
+                        <input asp-for="WhatsApp" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " />
+                        <label asp-for="WhatsApp"></label>
+                    </div>
+                    <span asp-validation-for="WhatsApp" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <div class="float">
+                        <input asp-for="Major" placeholder=" " />
+                        <label asp-for="Major"></label>
+                    </div>
+                    <span asp-validation-for="Major" class="field-error"></span>
+                </div>
+                </div>
+                <div class="field">
+                    <div class="float peek">
+                        <input asp-for="Password" autocomplete="new-password" placeholder=" " aria-describedby="rules-Password" />
+                        <label asp-for="Password"></label>
+                        <button type="button" data-peek="Password" aria-pressed="false" aria-label="Tampilkan password">@Ui.Icon("eye")</button>
+                    </div>
+                    <partial name="_PasswordRules" model="@("Password")" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <div class="float peek">
+                        <input asp-for="ConfirmPassword" autocomplete="new-password" placeholder=" " />
+                        <label asp-for="ConfirmPassword"></label>
+                        <button type="button" data-peek="ConfirmPassword" aria-pressed="false" aria-label="Tampilkan password">@Ui.Icon("eye")</button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                </div>
+                <button class="btn btn-lg btn-block" type="submit">Daftar &amp; masuk</button>
+            </form>
+            <p class="auth-alt">Sudah punya akun? <a href="/akun/masuk@(back)">Masuk</a></p>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

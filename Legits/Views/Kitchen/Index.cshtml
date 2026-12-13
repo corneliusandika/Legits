@@ -1,0 +1,76 @@
+@model KitchenDashboardVm
+@{ ViewData["Title"] = "Dapur"; var now = DateTime.UtcNow; var s = Model.Seller; }
+<div class="page"><div class="wrap">
+    <div class="kitchen-head">
+        <span class="avatar avatar-lg @Ui.Tone(s)" aria-hidden="true">@s.DisplayShopName[..1]</span>
+        <div class="who">
+            <h1>@s.DisplayShopName</h1>
+            <p>
+                @if (Model.Stats.Rating is not null) { <text>Rating @Model.Stats.Rating.Value.ToString("0.0") dari @Model.Stats.ReviewCount ulasan. </text> }
+                @if (Model.Followers > 0) { <text>@Model.Followers pengikut. </text> }
+                <a href="/toko/@s.Id">Lihat halaman toko</a>
+            </p>
+        </div>
+        <div class="actions">
+            <a class="btn btn-ghost" href="/dapur/produk/baru">Menu baru</a>
+            <a class="btn" href="/dapur/po/baru">Buka PO</a>
+        </div>
+    </div>
+    <partial name="_KitchenNav" />
+    @if (!s.IsItsVerified)
+    {
+        <p class="notice">Untuk menambah menu atau membuka PO, <a href="/akun/verifikasi-its">verifikasi akun ITS</a> dulu.</p>
+    }
+
+    @if (Model.ProductCount == 0)
+    {
+        <div class="empty">
+            <partial name="_Empty" model='("Dapurmu masih kosong", "Tambahkan menu pertamamu, lalu buka PO dengan kuota dan jam tutup. Teman kampus bisa langsung pesan.")' />
+            <a class="btn btn-lg" href="/dapur/produk/baru">Tambah menu pertama</a>
+        </div>
+    }
+    else
+    {
+        <dl class="figures">
+            <div class="figure @(Model.OrdersToProcess > 0 ? "attn" : "")"><dt>Pesanan belum selesai</dt><dd>@Model.OrdersToProcess</dd></div>
+            <div class="figure"><dt>PO berjalan</dt><dd>@Model.RunningBatches</dd></div>
+            <div class="figure"><dt>Lunas 7 hari</dt><dd>@Ui.Rp(Model.PaidRevenue7d)</dd></div>
+            <div class="figure"><dt>Porsi terjual</dt><dd>@Model.Stats.PortionsSold</dd></div>
+        </dl>
+
+        <div class="split">
+            <section>
+                <div class="panel-head"><h2>PO yang perlu kamu urus</h2><a href="/dapur/po">Semua PO</a></div>
+                @if (Model.Batches.Count == 0)
+                {
+                    <div class="empty">
+                        <h3>Belum ada PO berjalan</h3>
+                        <p>Buka PO supaya menumu muncul di beranda.</p>
+                        <a class="btn" href="/dapur/po/baru">Buka PO</a>
+                    </div>
+                }
+                @foreach (var b in Model.Batches)
+                {
+                    <partial name="_BatchRow" model="new BatchRowVm(b, now)" />
+                }
+            </section>
+            <aside class="panel">
+                <div class="panel-head"><h3>Pesanan terbaru</h3></div>
+                @if (Model.LatestOrders.Count == 0) { <p class="muted">Belum ada pesanan masuk.</p> }
+                @foreach (var o in Model.LatestOrders)
+                {
+                    <a href="/dapur/po/@o.BatchId#o-@o.Id" class="latest">
+                        <strong>@o.Buyer.FirstName, @o.Quantity× @o.Batch.Product.Name</strong>
+                        <small><span class="pill s-@o.Status">@Ui.Name(o.Status)</span> @Ui.Cap(Wib.Relative(o.CreatedAt, now))</small>
+                    </a>
+                }
+                <hr class="divider" />
+                <dl class="kv">
+                    <dt>Menu aktif</dt><dd><a href="/dapur/produk">@Model.ProductCount menu</a></dd>
+                    <dt>Ulasan</dt><dd><a href="@(Model.UnansweredReviews > 0 ? "/dapur/ulasan?tab=belum-dibalas" : "/dapur/ulasan")">@(Model.UnansweredReviews > 0 ? $"{Model.UnansweredReviews} belum dibalas" : "Lihat ulasan")</a></dd>
+                    <dt>Titik ambil</dt><dd><a href="/dapur/titik-ambil">@Model.PickupPointCount lokasi</a></dd>
+                </dl>
+            </aside>
+        </div>
+    }
+</div></div>

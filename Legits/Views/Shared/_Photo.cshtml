@@ -1,0 +1,9 @@
+@model Product
+@if (Model.ImageId is not null)
+{
+    <img src="@Ui.ImageUrl(Model.ImageId)" alt="@Model.Name" />
+}
+else
+{
+    <span class="no-photo" role="img" aria-label="@Model.Name belum punya foto">@Ui.Icon(Ui.CategoryIcon(Model.Category))</span>
+}

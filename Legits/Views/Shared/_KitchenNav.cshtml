@@ -1,0 +1,11 @@
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string? Cur(string p, bool exact = false) => (exact ? path == p : path.StartsWith(p)) ? "page" : null;
+}
+<nav class="subnav" aria-label="Dapur">
+    <a href="/dapur" aria-current="@Cur("/dapur", true)">Ringkasan</a>
+    <a href="/dapur/po" aria-current="@Cur("/dapur/po")">PO &amp; pesanan</a>
+    <a href="/dapur/produk" aria-current="@Cur("/dapur/produk")">Menu</a>
+    <a href="/dapur/ulasan" aria-current="@Cur("/dapur/ulasan")">Ulasan</a>
+    <a href="/dapur/titik-ambil" aria-current="@Cur("/dapur/titik-ambil")">Titik ambil</a>
+</nav>

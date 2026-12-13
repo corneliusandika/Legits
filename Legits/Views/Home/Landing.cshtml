@@ -1,0 +1,58 @@
+@model LandingVm
+@{
+    ViewData["Landing"] = true;
+    var today = Wib.ToWib(Model.Now).Date;
+    string DayName(DateTime d) => (d - today).Days switch { 0 => "Hari ini", 1 => "Besok", _ => d.ToString("dddd", Wib.Id) };
+}
+<div class="land">
+    <section class="open" data-hero>
+        <div class="plates" aria-hidden="true">
+            @foreach (var (f, w, h) in new[] { ("bakso", 500, 640), ("ayam", 640, 332), ("esteh", 542, 640), ("lumpia", 640, 475), ("cendol", 269, 640), ("puding", 640, 357), ("kuelapis", 382, 290) }) { <span><img src="~/img/pembuka/@(f).webp" width="@w" height="@h" alt="" /></span> }
+        </div>
+        <div class="open-text">
+            <h1>Jajanan Buatan Teman Sekampus</h1>
+            <p>Pesan dulu, ambil di kampus.</p>
+            <a class="btn btn-lg" href="/menu">Lihat semua menu</a>
+        </div>
+    </section>
+
+    @if (Model.Days.Count > 0)
+    {
+        <section class="wrap sched">
+            <h2>Jadwal jajan</h2>
+            <div class="sched-days" style="--days:@Model.Days.Count">
+                @foreach (var day in Model.Days)
+                {
+                    <div class="sched-day">
+                        <h3>@DayName(day.Key) <small>@day.Key.ToString("d MMM", Wib.Id)</small></h3>
+                        @foreach (var b in day)
+                        {
+                            <a class="snack @Ui.Tone(b.Product.Seller)" href="/menu/@b.ProductId" data-card>
+                                <span class="snack-photo"><partial name="_Photo" model="b.Product" /></span>
+                                <span class="snack-text">
+                                    <span class="snack-name"><strong>@b.Product.Name</strong><b>@Ui.Rp(b.Product.Price)</b></span>
+                                    <span>@b.Product.Seller.DisplayShopName</span>
+                                    <span>@Wib.Time(b.PickupStartAt) di @b.PickupLocation</span>
+                                </span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="sum" data-panel>
+        <div class="wrap">
+            <h2>Pesan sebelum <mark>PO tutup</mark>, bayar <mark>tunai</mark>, lalu <mark>ambil di kampus</mark>.</h2>
+            <h2>Suka masak? <mark>Buka PO</mark> sendiri, semua pesanan masuk ke satu <mark>daftar ambil</mark>.</h2>
+            <div class="btn-row">
+                <a class="btn btn-dark btn-lg" href="/menu">Lihat semua menu</a>
+                <a class="btn btn-ghost btn-lg" href="/dapur">Mulai jualan</a>
+            </div>
+        </div>
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/landing.js" asp-append-version="true"></script>
+}

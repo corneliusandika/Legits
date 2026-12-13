@@ -1,0 +1,6 @@
+@model QuotaVm
+@{ var taken = Math.Max(0, Model.Quota - Model.Remaining); }
+<div class="quota">
+    <span><strong>@taken</strong> dari @Model.Quota porsi dipesan</span>
+    <progress value="@taken" max="@Math.Max(1, Model.Quota)" aria-label="Porsi dipesan"></progress>
+</div>

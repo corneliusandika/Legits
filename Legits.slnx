@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Legits.Tests/Legits.Tests.csproj" />
+  <Project Path="Legits/Legits.csproj" />
+</Solution>

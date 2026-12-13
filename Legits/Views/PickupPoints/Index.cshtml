@@ -1,0 +1,49 @@
+@model PickupPointFormVm
+@{ ViewData["Title"] = "Titik ambil"; List<PickupPoint> points = ViewBag.Points; }
+<div class="page"><div class="wrap">
+    <div class="page-head"><div><h1>Dapur</h1><p>Simpan lokasi ambil langgananmu supaya buka PO cukup sekali klik.</p></div></div>
+    <partial name="_KitchenNav" />
+    <div class="split">
+        <section>
+            @if (points.Count == 0)
+            {
+                <div class="empty"><partial name="_Empty" model='("Belum ada titik ambil", "Tambahkan lokasi yang sering kamu pakai, misalnya Lobby Gedung Informatika.")' /></div>
+            }
+            @foreach (var p in points)
+            {
+                <div class="product-row no-thumb">
+                    <div style="min-width:0">
+                        <h3>@p.Name</h3>
+                        @if (!string.IsNullOrEmpty(p.Notes)) { <div class="meta">@p.Notes</div> }
+                    </div>
+                    <div class="row-actions">
+                        <a class="btn btn-ghost btn-sm" href="/dapur/titik-ambil/@p.Id/ubah">Ubah</a>
+                        <form class="inline-form" method="post" action="/dapur/titik-ambil/@p.Id/hapus" data-confirm="PO lama tetap menyimpan nama lokasinya." data-confirm-title="Hapus @p.Name?" data-confirm-ok="Hapus">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </section>
+        <aside class="panel">
+            <div class="panel-head"><h3>Tambah titik ambil</h3></div>
+            <form method="post" action="/dapur/titik-ambil" class="form" novalidate>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+                <div class="field">
+                    <label asp-for="Name"></label>
+                    <input asp-for="Name" placeholder="Lobby Gedung Informatika" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Notes"></label>
+                    <input asp-for="Notes" placeholder="Dekat tangga, sebelah mading" />
+                    <span asp-validation-for="Notes" class="field-error"></span>
+                </div>
+                <button class="btn btn-block" type="submit">Tambah</button>
+            </form>
+        </aside>
+    </div>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

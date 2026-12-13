@@ -1,0 +1,18 @@
+@{
+    var code = ViewData["Code"] as int? ?? 500;
+    ViewData["Title"] = code == 404 ? "Tidak ditemukan" : "Ada masalah";
+    var (title, text) = code switch
+    {
+        404 => ("Piringnya kosong", "Halaman yang kamu cari tidak ada, atau sudah dihapus penjualnya."),
+        403 => ("Bukan milikmu", "Kamu tidak punya akses ke halaman ini."),
+        400 => ("Permintaan tidak valid", "Coba muat ulang halaman lalu ulangi."),
+        _ => ("Dapurnya lagi berantakan", "Ada yang salah di server kami. Coba lagi sebentar lagi.")
+    };
+}
+<div class="page"><div class="wrap">
+    <div class="empty">
+        <partial name="_Empty" model="(title, text)" />
+        <p class="muted" style="font-size:.85rem">Kode @code</p>
+        <a class="btn" href="/">Kembali ke beranda</a>
+    </div>
+</div></div>

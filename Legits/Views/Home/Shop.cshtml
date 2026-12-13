@@ -1,0 +1,90 @@
+@model ShopVm
+@{
+    var s = Model.Seller;
+    ViewData["Title"] = s.DisplayShopName;
+    var isMe = User.Identity?.IsAuthenticated == true && User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == s.Id;
+    foreach (var p in Model.Products) { p.Seller = s; }
+    var products = Model.Products.OrderByDescending(p => Model.RunningBatches.ContainsKey(p.Id)).ThenBy(p => p.Name);
+}
+<div class="wrap page">
+    <section class="shop-head @Ui.Tone(s)">
+        <span class="avatar avatar-xl @Ui.Tone(s)" aria-hidden="true">@s.DisplayShopName[..1]</span>
+        <div>
+            <h1>@s.DisplayShopName</h1>
+            @if (s.IsItsVerified) { <p class="verified">Terverifikasi ITS</p> }
+            @if (!string.IsNullOrEmpty(s.Bio)) { <p class="bio">@s.Bio</p> }
+            <p class="muted">@s.FullName@(s.Major is null ? "" : $", {s.Major}"). Jualan sejak @Wib.Date(s.CreatedAt).</p>
+            <p class="shop-stats">
+                @if (Model.Stats.Rating is not null) { <span class="rating" style="@Ui.RateStyle(Model.Stats.Rating.Value)">@Ui.Icon("star")<strong>@Model.Stats.Rating.Value.ToString("0.0")</strong> dari @Model.Stats.ReviewCount ulasan</span> }
+                <span><strong>@Model.Stats.PortionsSold</strong> porsi terjual</span>
+                <span><strong data-followers>@Model.Followers</strong> pengikut</span>
+                @foreach (var bd in Model.Stats.Badges) { <span class="badge">@bd.Label</span> }
+            </p>
+        </div>
+        @if (isMe)
+        {
+            <a class="btn btn-ghost" href="/akun/profil">Ubah profil toko</a>
+        }
+        else
+        {
+            <div class="shop-actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form method="post" action="/favorit/toko/@s.Id" data-toggle>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="on" value="@(Model.IsFollowing ? "false" : "true")" />
+                        <input type="hidden" name="returnUrl" value="/toko/@s.Id" />
+                        <button type="submit" class="btn btn-block btn-follow" aria-pressed="@(Model.IsFollowing ? "true" : "false")"><span data-on="Mengikuti" data-off="Ikuti toko">@(Model.IsFollowing ? "Mengikuti" : "Ikuti toko")</span></button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-block btn-follow" href="/akun/masuk?returnUrl=@Uri.EscapeDataString($"/toko/{s.Id}")">Ikuti toko</a>
+                }
+                @if (s.WhatsApp is not null)
+                {
+                    <a class="btn btn-ghost btn-block" href="@Ui.WaLink(s.WhatsApp, $"Halo {s.FirstName}, aku lihat {s.DisplayShopName} di Legits.")" target="_blank" rel="noopener">Chat WhatsApp</a>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="menu-group">
+        <div class="group-head"><h2>Semua menu</h2></div>
+        @if (Model.Products.Count == 0)
+        {
+            <div class="empty"><partial name="_Empty" model='("Belum ada menu", "Toko ini belum menambahkan menu.")' /></div>
+        }
+        else
+        {
+            <div class="cards">
+                @foreach (var p in products)
+                {
+                    <partial name="_MenuCard" model="new MenuCardVm(p, Model.RunningBatches.GetValueOrDefault(p.Id), Model.Now, Model.Sales.GetValueOrDefault(p.Id), false)" />
+                }
+            </div>
+        }
+    </section>
+
+    <section class="section">
+        <h2>Ulasan</h2>
+        @if (Model.Reviews.Count == 0)
+        {
+            <p class="muted">Belum ada ulasan.</p>
+        }
+        else
+        {
+            <div class="reviews">
+                @foreach (var r in Model.Reviews)
+                {
+                    <article class="review">
+                        <partial name="_Stars" model="(double)r.Rating" />
+                        @if (!string.IsNullOrEmpty(r.Comment)) { <p>@r.Comment</p> }
+                        <footer>@r.Order.Buyer.FirstName untuk <a href="/menu/@r.Order.Batch.ProductId">@r.Order.Batch.Product.Name</a>, @Wib.Date(r.CreatedAt)</footer>
+                        <partial name="_Reply" model="(s.DisplayShopName, r.Reply)" />
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>

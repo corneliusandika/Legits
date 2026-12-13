@@ -1,0 +1,21 @@
+@model PickupPointFormVm
+@{ ViewData["Title"] = "Ubah titik ambil"; }
+<div class="page"><div class="wrap" style="max-width:640px">
+    <a class="back" href="/dapur/titik-ambil">Titik ambil</a>
+    <div class="page-head"><div><h1>Ubah titik ambil</h1><p>PO yang sudah dibuka tidak ikut berubah.</p></div></div>
+    <form method="post" class="panel form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        <div class="field">
+            <label asp-for="Name"></label>
+            <input asp-for="Name" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Notes"></label>
+            <input asp-for="Notes" />
+            <span asp-validation-for="Notes" class="field-error"></span>
+        </div>
+        <div class="btn-row"><button class="btn btn-lg" type="submit">Simpan</button><a class="btn btn-quiet btn-lg" href="/dapur/titik-ambil">Batal</a></div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
