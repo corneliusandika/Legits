@@ -44,6 +44,10 @@
                     <p class="pickup-code">Kode ambil <strong>@o.PickupCode</strong></p>
                 }
                 <p class="muted" style="margin-top:8px; font-size:.9rem">@Ui.StatusHint(o)</p>
+                @if (o.IsActive && !o.BuyerCanCancel(now))
+                {
+                    <p class="muted" style="font-size:.9rem">@(o.Status == OrderStatus.Ready ? "Pesanan sudah siap" : "PO sudah ditutup"), jadi tidak bisa dibatalkan di sini.@(p.Seller.WhatsApp is null ? "" : " Kalau mau batal, hubungi penjual lewat Chat penjual.")</p>
+                }
                 @if (step > 0)
                 {
                     <div class="steps" aria-label="Tahap @step dari 4">@for (var i = 1; i <= 4; i++) { <i class="@(i <= step ? "on" : "")"></i> }</div>
