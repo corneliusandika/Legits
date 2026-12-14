@@ -27,7 +27,7 @@
         </p>
         @if (Model.ShowShop)
         {
-            <a class="card-shop" href="/toko/@p.SellerId"><span class="avatar @Ui.Tone(p.Seller)" aria-hidden="true">@p.Seller.DisplayShopName[..1]</span><span>@p.Seller.DisplayShopName</span></a>
+            <a class="card-shop" href="/toko/@p.SellerId"><span class="avatar @Ui.Tone(p.Seller)" aria-hidden="true">@p.Seller.DisplayShopName[..1]</span><span class="card-seller"><span>@p.Seller.DisplayShopName</span><small title="@p.Seller.Major">@(p.Seller.Major ?? "\u00a0")</small></span></a>
         }
         @if (b is not null)
         {

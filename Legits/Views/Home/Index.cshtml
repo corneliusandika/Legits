@@ -57,10 +57,19 @@
                     <a href="@Model.Url(Model.Category, d.Key)" aria-current="@(Model.Day == d.Key ? "true" : null)">@d.Label</a>
                 }
             </nav>
-            <form method="get" action="/menu" aria-label="Harga dan urutan">
+            <form method="get" action="/menu" aria-label="Jurusan, harga, dan urutan">
                 @if (searching) { <input type="hidden" name="q" value="@Model.Q" /> }
                 @if (Model.Category is not null) { <input type="hidden" name="kategori" value="@Model.Category" /> }
                 @if (Model.Day is not null) { <input type="hidden" name="hari" value="@Model.Day" /> }
+                <label>Jurusan
+                    <select name="jurusan" data-autosubmit>
+                        <option value="">Semua</option>
+                        @foreach (var m in Model.Majors)
+                        {
+                            <option value="@m" selected="@string.Equals(Model.Major, m, StringComparison.OrdinalIgnoreCase)">@m</option>
+                        }
+                    </select>
+                </label>
                 <label>Harga
                     <select name="budget" data-autosubmit>
                         <option value="">Semua</option>

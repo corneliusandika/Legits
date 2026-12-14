@@ -12,12 +12,16 @@ public class BrowseVm
     public string Sort { get; set; } = "segera";
     /// <summary>Hari ambil: "hari-ini", "besok", "nanti", atau null untuk semua.</summary>
     public string? Day { get; set; }
+    /// <summary>Jurusan penjual.</summary>
+    public string? Major { get; set; }
+    /// <summary>Jurusan yang penjualnya sedang buka PO, untuk pilihan filter.</summary>
+    public List<string> Majors { get; set; } = [];
     public List<Batch> Batches { get; set; } = [];
     public List<ShopTileVm> Shops { get; set; } = [];
     public Dictionary<int, SalesVm> Sales { get; set; } = [];
     public DateTime Now { get; set; }
 
-    public bool HasFilter => !string.IsNullOrWhiteSpace(Q) || Category is not null || MaxPrice is not null || Day is not null;
+    public bool HasFilter => !string.IsNullOrWhiteSpace(Q) || Category is not null || MaxPrice is not null || Day is not null || Major is not null;
 
     /// <summary>Alamat daftar menu dengan kategori/hari tertentu, filter lain tetap ikut.</summary>
     public string Url(Category? category, string? day)
@@ -27,6 +31,7 @@ public class BrowseVm
         if (category is not null) parts.Add("kategori=" + category);
         if (day is not null) parts.Add("hari=" + day);
         if (MaxPrice is not null) parts.Add("budget=" + MaxPrice);
+        if (Major is not null) parts.Add("jurusan=" + Uri.EscapeDataString(Major));
         if (Sort != "segera") parts.Add("urut=" + Sort);
         return parts.Count == 0 ? "/menu" : "/menu?" + string.Join("&", parts);
     }

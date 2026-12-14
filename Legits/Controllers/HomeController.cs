@@ -29,11 +29,12 @@ public class HomeController(AppDbContext db, ShopService shops, PicksService pic
     }
 
     [HttpGet("menu")]
-    public async Task<IActionResult> Index(string? q, Category? kategori, int? budget, string? urut, string? hari)
+    public async Task<IActionResult> Index(string? q, Category? kategori, int? budget, string? urut, string? hari, string? jurusan)
     {
         var now = Now;
         var vm = new BrowseVm { Q = q?.Trim(), Category = kategori, MaxPrice = budget is > 0 ? budget : null, Sort = urut ?? "segera",
-            Day = hari is "hari-ini" or "besok" or "nanti" ? hari : null, Now = now };
+            Day = hari is "hari-ini" or "besok" or "nanti" ? hari : null, Now = now,
+            Major = string.IsNullOrWhiteSpace(jurusan) ? null : jurusan.Trim() };
 
         var running = BatchService.Running(db.Batches, now).Where(b => !b.Product.IsArchived);
         var query = running.Include(b => b.Product).ThenInclude(p => p.Seller).AsNoTracking();
@@ -42,6 +43,10 @@ public class HomeController(AppDbContext db, ShopService shops, PicksService pic
                                      || (b.Product.Seller.ShopName ?? b.Product.Seller.FullName).Contains(vm.Q));
         if (vm.Category is not null) query = query.Where(b => b.Product.Category == vm.Category);
         if (vm.MaxPrice is not null) query = query.Where(b => b.Product.Price <= vm.MaxPrice);
+
+        if (vm.Major is not null) query = query.Where(b => b.Product.Seller.Major == vm.Major);
+        vm.Majors = (await running.Where(b => b.Product.Seller.Major != null).Select(b => b.Product.Seller.Major!).Distinct().ToListAsync())
+            .Order().ToList();
 
         // Batas hari dihitung dalam WIB, lalu dibandingkan dalam UTC.
         var tomorrow = Wib.ToUtc(Wib.ToWib(now).Date.AddDays(1));

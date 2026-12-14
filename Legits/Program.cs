@@ -75,7 +75,7 @@ builder.Services.AddScoped<ShopService>();
 builder.Services.AddScoped<PicksService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddSingleton<EmailSender>();
-if (builder.Configuration.GetValue("Database:SeedDemo", true)) builder.Services.AddHostedService<DemoBatchRefresher>();
+builder.Services.AddSingleton<DemoBatchRefresher>();
 
 var app = builder.Build();
 
@@ -95,6 +95,13 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Ping "Always On" dari Azure dijawab langsung supaya tidak membangunkan database.
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Headers.UserAgent == "AlwaysOn") return;
+    await next();
+});
+
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseHttpsRedirection();
 
@@ -111,6 +118,17 @@ app.Use(async (ctx, next) =>
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+if (app.Configuration.GetValue("Database:SeedDemo", true))
+{
+    var demo = app.Services.GetRequiredService<DemoBatchRefresher>();
+    app.Use(async (ctx, next) =>
+    {
+        // Hanya untuk alamat yang memang ada, bukan permintaan asal dari pemindai internet.
+        if (ctx.GetEndpoint() is not null) await demo.RunIfDueAsync();
+        await next();
+    });
+}
 
 app.MapStaticAssets();
 app.MapControllers().WithStaticAssets();

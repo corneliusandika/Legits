@@ -32,7 +32,8 @@
             </div>
             <div class="field">
                 <label asp-for="Major"></label>
-                <input asp-for="Major" />
+                <input asp-for="Major" list="jurusan-its" />
+                <partial name="_Majors" />
                 <span asp-validation-for="Major" class="field-error"></span>
             </div>
         </div>

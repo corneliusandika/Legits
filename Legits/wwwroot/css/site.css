@@ -284,7 +284,10 @@ a.sr-only:focus { clip-path: none; width: auto; height: auto; padding: 12px 18px
 .card .price { margin-top: 2px; font-size: var(--t-md); line-height: 1.3; font-variant-numeric: tabular-nums; }
 .card-sales { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--soft); font-size: var(--t-sm); }
 .card-shop { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; align-self: flex-start; max-width: 100%; margin-top: 6px; padding: 4px 0; font-weight: 600; font-size: var(--t-sm); text-decoration: none; }
-.card-shop:hover > span:last-child { text-decoration: underline; }
+.card-shop:hover .card-seller > span { text-decoration: underline; }
+.card-seller { display: grid; min-width: 0; line-height: 1.3; }
+.card-seller > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-seller small { color: var(--soft); font-weight: 400; font-size: var(--t-xs); }
 .card-shop .avatar { width: 24px; height: 24px; font-size: var(--t-xs); }
 /* Info PO di kartu: ikon menggantikan kata, bilah menunjukkan porsi yang sudah dipesan. */
 .card-pick { display: grid; gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: var(--t-sm); }
@@ -707,7 +710,7 @@ dialog.confirm .foot { display: flex; justify-content: flex-end; gap: 10px; marg
   .cats, .subnav { gap: 24px; }
   .filter-row { gap: 6px; padding-top: 14px; }
   .days { width: calc(100% + 40px); overflow-x: auto; scrollbar-width: none; }
-  .filter-row form { width: 100%; justify-content: space-between; gap: 12px; }
+  .filter-row form { width: 100%; flex-wrap: wrap; gap: 0 20px; }
   .filter-row select { margin-left: 0; max-width: 128px; }
   .shops { padding: 14px; }
   .filters { padding: 2px 14px 12px; }

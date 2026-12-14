@@ -37,25 +37,34 @@ public static class DemoBatches
     }
 }
 
-/// <summary>Menjalankan <see cref="DemoBatches"/> saat aplikasi menyala, lalu tiap 15 menit.</summary>
-public class DemoBatchRefresher(IServiceScopeFactory scopes, TimeProvider clock, ILogger<DemoBatchRefresher> log) : BackgroundService
+/// <summary>
+/// Menjalankan <see cref="DemoBatches"/> saat ada pengunjung, paling sering tiap 15 menit. Sengaja bukan timer:
+/// database gratis Azure hanya berhenti memakai jatahnya kalau tidak ada yang menghubunginya.
+/// </summary>
+public class DemoBatchRefresher(IServiceScopeFactory scopes, TimeProvider clock, ILogger<DemoBatchRefresher> log)
 {
-    protected override async Task ExecuteAsync(CancellationToken stop)
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private DateTime _next;
+
+    public async Task RunIfDueAsync()
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
-        do
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (now < _next || !await _gate.WaitAsync(0)) return;
+        try
         {
-            try
-            {
-                using var scope = scopes.CreateScope();
-                var opened = await DemoBatches.RefreshAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), clock.GetUtcNow().UtcDateTime);
-                if (opened > 0) log.LogInformation("Membuka {Count} PO contoh baru.", opened);
-            }
-            catch (Exception ex)
-            {
-                log.LogError(ex, "Gagal membuka PO contoh");
-            }
+            if (now < _next) return;
+            using var scope = scopes.CreateScope();
+            var opened = await DemoBatches.RefreshAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), now);
+            if (opened > 0) log.LogInformation("Membuka {Count} PO contoh baru.", opened);
+            _next = now.AddMinutes(15);
         }
-        while (await timer.WaitForNextTickAsync(stop));
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Gagal membuka PO contoh");
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 }
