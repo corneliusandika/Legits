@@ -31,7 +31,6 @@
                 <span class="avatar avatar-lg @Ui.Tone(p.Seller)" aria-hidden="true">@p.Seller.DisplayShopName[..1]</span>
                 <div>
                     <strong>@p.Seller.DisplayShopName</strong>
-                    @if (p.Seller.IsItsVerified) { <small class="verified">Terverifikasi ITS</small> }
                     <small>
                         @if (Model.SellerStats.Rating is not null) { <span class="rating" style="@Ui.RateStyle(Model.SellerStats.Rating.Value)">@Ui.Icon("star")@Model.SellerStats.Rating.Value.ToString("0.0")</span> }
                         <span>@(Model.SellerStats.PortionsSold > 0 ? $"{Model.SellerStats.PortionsSold} porsi terjual" : "Toko baru")</span>

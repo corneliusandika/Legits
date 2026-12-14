@@ -17,10 +17,6 @@
         </div>
     </div>
     <partial name="_KitchenNav" />
-    @if (!s.IsItsVerified)
-    {
-        <p class="notice">Untuk menambah menu atau membuka PO, <a href="/akun/verifikasi-its">verifikasi akun ITS</a> dulu.</p>
-    }
 
     @if (Model.ProductCount == 0)
     {

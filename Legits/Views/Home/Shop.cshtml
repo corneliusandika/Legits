@@ -11,7 +11,6 @@
         <span class="avatar avatar-xl @Ui.Tone(s)" aria-hidden="true">@s.DisplayShopName[..1]</span>
         <div>
             <h1>@s.DisplayShopName</h1>
-            @if (s.IsItsVerified) { <p class="verified">Terverifikasi ITS</p> }
             @if (!string.IsNullOrEmpty(s.Bio)) { <p class="bio">@s.Bio</p> }
             <p class="muted">@s.FullName@(s.Major is null ? "" : $", {s.Major}"). Jualan sejak @Wib.Date(s.CreatedAt).</p>
             <p class="shop-stats">

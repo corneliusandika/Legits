@@ -77,9 +77,6 @@ public static class DbInitializer
         var laras = await User("laras@legits.test", "Laras Wening", "Manis Laras", "6281234567805", "Manajemen Bisnis",
             "Kue rumahan, resep nenek, dipanggang malam sebelumnya.", 6);
 
-        // Penjual demo dianggap sudah terverifikasi. Nadia dan Raka belum, supaya alurnya bisa dicoba.
-        (sari.ItsEmail, bima.ItsEmail, laras.ItsEmail) = ("sari.demo@student.its.ac.id", "bima.demo@student.its.ac.id", "laras.demo@student.its.ac.id");
-
         Product P(AppUser s, string name, string desc, int price, Category c, int daysAgo) => new()
         {
             Seller = s, Name = name, Description = desc, Price = price, Category = c,

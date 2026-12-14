@@ -33,7 +33,7 @@ public class BatchesController(AppDbContext db, BatchService batches, OrderServi
     }
 
     /// <summary>Formulir PO baru. Kalau menunya pernah punya PO, isinya disalin dari PO terakhir (atau PO <paramref name="dari"/>).</summary>
-    [HttpGet("baru"), ItsSellerOnly]
+    [HttpGet("baru")]
     public async Task<IActionResult> Create(int? produk, int? dari)
     {
         var now = Now;
@@ -77,7 +77,7 @@ public class BatchesController(AppDbContext db, BatchService batches, OrderServi
         return View("Form", vm);
     }
 
-    [HttpPost("baru"), ValidateAntiForgeryToken, ItsSellerOnly]
+    [HttpPost("baru"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(BatchFormVm vm)
     {
         if (!ModelState.IsValid)

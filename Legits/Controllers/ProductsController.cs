@@ -28,10 +28,10 @@ public class ProductsController(AppDbContext db, ImageService images) : AppContr
         return View(products);
     }
 
-    [HttpGet("baru"), ItsSellerOnly]
+    [HttpGet("baru")]
     public IActionResult Create() => View("Form", new ProductFormVm());
 
-    [HttpPost("baru"), ValidateAntiForgeryToken, ItsSellerOnly]
+    [HttpPost("baru"), ValidateAntiForgeryToken]
     [RequestSizeLimit(4 * 1024 * 1024)]
     public async Task<IActionResult> Create(ProductFormVm vm)
     {
@@ -138,7 +138,7 @@ public class ProductsController(AppDbContext db, ImageService images) : AppContr
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("{id:int}/aktifkan"), ValidateAntiForgeryToken, ItsSellerOnly]
+    [HttpPost("{id:int}/aktifkan"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
         var p = await Mine(id);

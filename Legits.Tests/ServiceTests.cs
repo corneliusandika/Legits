@@ -466,17 +466,6 @@ public sealed class ServiceTests : IDisposable
         Assert.Equal(next.Id, (await _db.Images.AsNoTracking().SingleAsync()).Id);
     }
 
-    [Theory]
-    [InlineData(" 5025201001@student.its.ac.id ", true)]
-    [InlineData("Dosen@ITS.ac.id", true)]
-    [InlineData("a@gmail.com", false)]
-    [InlineData("a@its.ac.id.penipu.com", false)]
-    [InlineData("a@fakeits.ac.id", false)]
-    [InlineData("a@b@its.ac.id", false)]
-    [InlineData("@its.ac.id", false)]
-    public void Only_its_addresses_are_accepted(string input, bool accepted) =>
-        Assert.Equal(accepted, ItsEmail.Normalize(input) is not null);
-
     [Fact]
     public async Task Review_reply_only_by_seller_and_notifies_once()
     {

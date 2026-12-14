@@ -31,8 +31,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(u => u.BankName).HasMaxLength(40);
             e.Property(u => u.BankAccount).HasMaxLength(30);
             e.Property(u => u.BankHolder).HasMaxLength(80);
-            e.Property(u => u.ItsEmail).HasMaxLength(120);
-            e.HasIndex(u => u.ItsEmail).IsUnique();
             e.HasOne(u => u.QrisImage).WithMany().HasForeignKey(u => u.QrisImageId).OnDelete(DeleteBehavior.Restrict);
         });
 

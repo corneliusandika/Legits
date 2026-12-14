@@ -8,7 +8,6 @@ Aplikasi pre-order (PO) makanan antarmahasiswa ITS. Penjual membuka PO dengan ku
 - Kelola menu, PO, dan titik ambil (tambah, lihat, ubah, hapus)
 - Pesan dengan kuota yang tidak bisa terlampaui, maksimal 10 porsi per orang per PO
 - Kode ambil: pesanan baru bisa diselesaikan kalau penjual memasukkan kode milik pembeli
-- Jual hanya untuk akun yang diverifikasi lewat email ITS
 - Ulasan dan balasan, favorit, ikuti toko, notifikasi
 
 ## Teknologi
@@ -37,7 +36,7 @@ Akun contoh (password `Legits123`):
 
 Selama `Database__SeedDemo` aktif, menu contoh yang PO-nya sudah tutup dibuka lagi secara otomatis.
 
-Di mode pengembangan, tautan verifikasi ITS dan reset password tampil langsung di halaman karena email tidak dikirim.
+Di mode pengembangan, tautan reset password tampil langsung di halaman karena email tidak dikirim.
 
 ## Tes
 
@@ -56,4 +55,4 @@ Atur di server (contoh: Azure App Service, pengaturan aplikasi):
 | `App__BaseUrl` | Alamat situs |
 | `Email__Host`, `Email__Port`, `Email__User`, `Email__Password`, `Email__From` | Akun SMTP pengirim email |
 
-Tanpa pengaturan email, verifikasi ITS dan reset password ditolak di server.
+Tanpa pengaturan email, reset password ditolak di server.

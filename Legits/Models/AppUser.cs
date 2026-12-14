@@ -11,10 +11,6 @@ public class AppUser : IdentityUser
     public string? Bio { get; set; }
     public DateTime CreatedAt { get; set; }
 
-    /// <summary>Email ITS yang sudah dibuktikan miliknya. Terisi berarti boleh jualan.</summary>
-    public string? ItsEmail { get; set; }
-    public bool IsItsVerified => ItsEmail is not null;
-
     // Sisa fitur transfer; tidak dipakai lagi.
     public string? BankName { get; set; }
     public string? BankAccount { get; set; }
